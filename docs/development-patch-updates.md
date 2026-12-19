@@ -1,0 +1,94 @@
+# Expense Tracker — Development & Patch Updates
+
+This is the **living development and patch-history log** for the Expense Tracker project. Dated session records are kept in [development-status](./development-status/). The primary technical narrative and roadmap remain in the **Expense Tracker: Design Document, v0.7** (Google Docs).
+
+> **Evidence convention:** "Local / documented" means reported in the development design document or prior sessions. "In GitHub" means verified from this repository's `main` branch. These are intentionally different. A documentation commit does **not** upload uncommitted local code or a PostgreSQL database.
+
+## Roadmap and phase status
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| Earlier stages | React/Vite frontend, Express API, PostgreSQL integration, expense CRUD, filters and analytics | Work described in the design document; this repository's current source reflects an earlier snapshot |
+| **Phase 6** | Monthly budgets, category spending analytics, recurring expense/billing management, income tracking, transaction-action UI refinements | Locally documented; UI polish and refresh checks reported complete at Phase 6 closeout, November 24–26 |
+| **Phase 7 — User Authentication** | User accounts and `users` database model; registration/login; secure password verification; session or token handling; per-user authorization for financial records | **In progress**; initial account-related database work and an account response are documented, but end-to-end authentication remains unverified |
+| After Phase 7 | Follow-on priorities | Not defined here; do not assign new phase numbers without agreeing on the roadmap |
+
+### Phase 7 acceptance / completion checklist
+
+- [x] Begin the local PostgreSQL `users` table and user-account data-model work (reported in design document).
+- [x] Review `name` → `username` and observe `username` in a backend JSON account response (documented; exact applied table schema not inspected).
+- [x] Investigate SQL placeholder (`$1`) behavior and parameter binding.
+- [x] Observe a backend account object with `id`, `username`, `email`, and `created_at` in the December 18 development screenshot.
+- [ ] Verify exact `users` columns, unique constraints, and database migration in the local PostgreSQL instance.
+- [ ] Commit and review verified registration endpoint and input validation.
+- [ ] Verify that stored passwords are securely hashed, not plaintext; test comparison and error paths.
+- [ ] Commit and test login and authenticated session/token lifecycle (including logout where applicable).
+- [ ] Wire up and test frontend registration/login user experience.
+- [ ] Enforce authenticated-user ownership for **expenses, income, recurring expenses, and budgets**, including existing-record migration.
+- [ ] Test unauthorized requests, duplicate account data, invalid credentials, and access to another user's records.
+- [ ] Compare local working files against GitHub and synchronize confirmed implementation code before declaring Phase 7 complete.
+
+## Chronological development / patch entries
+
+### 2026-12-19 — Documentation synchronization (GitHub)
+
+**Type:** Documentation / roadmap and patch log  
+**Scope:** Phase 7 authentication progress, evidence, and outstanding verification
+
+- Reconciled the Design Document v0.7's authentication section against the repository's existing Phase 6 and December 12 status reports.
+- Recorded December 18's observed account response without publishing sample personal account identifiers.
+- Confirmed that the repository's `server/server.js` does **not** yet contain registration/login routes and `client/src/App.jsx` does **not** yet contain authentication screens.
+- Confirmed `server/package.json` in GitHub lists `cors`, `dotenv`, `express`, and `pg` but no password-hashing library.
+- Created a Phase 7 evidence and handoff record; no application or database modifications made by this documentation update.
+
+**Known sync gap:** Local authentication progress is documented, but local source changes and live PostgreSQL schema have not been made available for verification or pushed into GitHub.
+
+### 2026-12-18 — User-account backend response observed (local / documented)
+
+**Type:** Phase 7 backend/database checkpoint
+
+- The design document records a successful backend JSON account response with public fields `id`, `username`, `email`, and `created_at`.
+- The example response did **not** expose a password or password hash.
+- This is evidence of an account data response **only**; it does **not** establish a functioning login, password hashing, or session security.
+- The `users` table had been created locally; the requested `name` → `username` adjustment was reflected in the response shape. Final applied constraints remain to be checked.
+
+### 2026-12-12 — Phase 7 authentication work recorded (GitHub)
+
+**Type:** Development status documentation
+
+- Recorded the user-table foundation, requested username field, SQL `$1` placeholder troubleshooting, and backend-integration planning.
+- Documented missing registration/login implementation and pending GitHub synchronization.
+- See [December 12 status](./development-status/2026-12-12.md).
+
+### 2026-11-24 to 2026-11-26 — Phase 6 closeout (local / documented)
+
+**Type:** UI refinement / regression checkpoint
+
+- Standardized Edit, Delete, and Disable actions across expense, income, and recurring-expense records.
+- Refined date and button alignment, rectangular button geometry, and light/dark themes.
+- Reported that three tested operations retained behavior after refresh.
+- These were locally reported checks, **not proof** that all corresponding code was pushed.
+- See [November 24 status and closeout](./development-status/2026-11-24.md).
+
+## Notes for the next authentication code commit
+
+1. Review the developer's **actual local** `users` schema and `server/server.js`; do not apply the design document's example schema blindly.
+2. Use parameterized PostgreSQL queries, e.g. `pool.query("SELECT id FROM users WHERE username = $1", [username])`. A bare `$1` in an ordinary `psql` statement is not automatically bound.
+3. Treat this representative schema as a **design example, not an applied migration**:
+
+   ```sql
+   CREATE TABLE users (
+       id SERIAL PRIMARY KEY,
+       username VARCHAR(100) NOT NULL UNIQUE,
+       email VARCHAR(255) NOT NULL UNIQUE,
+       password_hash TEXT NOT NULL,
+       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+   );
+   ```
+
+4. Store only a secure password hash; never return `password_hash` from the API, include passwords in Git commits, or commit `.env` credentials.
+5. Make authenticated user identity server-verified. Scope **all** financial-data queries and mutations by owner and test cross-user isolation.
+6. Run functional and security checks before marking login, authorization, or Phase 7 complete.
+
+**Last repository review:** December 19, 2026.  
+**Companion record:** [Phase 7 authentication checkpoint](./development-status/2026-12-19.md).
