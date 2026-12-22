@@ -22,6 +22,7 @@ The code currently committed to GitHub may lag behind the locally documented dev
 ## Development documentation
 
 - [Development & Patch Updates — roadmap and chronological log](docs/development-patch-updates.md)
+- [December 21, 2026 — Phase 7 authentication readiness](docs/development-status/2026-12-21.md)
 - [December 19, 2026 — Phase 7 authentication checkpoint](docs/development-status/2026-12-19.md)
 - [December 12, 2026 — initial authentication progress](docs/development-status/2026-12-12.md)
 - [November 24, 2026 — Phase 6 development status and closeout](docs/development-status/2026-11-24.md)
@@ -33,6 +34,18 @@ The detailed **Expense Tracker: Design Document v0.7** is maintained separately 
 - `client/` — React application
 - `server/` — Express API and PostgreSQL connection configuration
 - `docs/` — dated development status and patch-history documentation
+
+## Phase 7 database verification helper
+
+A read-only PostgreSQL schema audit is available at [`server/sql/check_auth_schema.sql`](server/sql/check_auth_schema.sql).
+
+From the repository root, with your local PostgreSQL instance running:
+
+```bash
+psql -U postgres -d expense_tracker -f server/sql/check_auth_schema.sql
+```
+
+The audit checks the `users` table's schema, constraints, and the presence of `user_id` columns in financial tables. It does not alter data, and it has **not yet been run or verified against the local database** during the December 21 repository update. Review the output before applying migrations or claiming authentication is complete.
 
 ## Security note
 
