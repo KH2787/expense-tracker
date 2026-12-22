@@ -19,6 +19,7 @@ This is the **living development and patch-history log** for the Expense Tracker
 - [x] Review `name` → `username` and observe `username` in a backend JSON account response (documented; exact applied table schema not inspected).
 - [x] Investigate SQL placeholder (`$1`) behavior and parameter binding.
 - [x] Observe a backend account object with `id`, `username`, `email`, and `created_at` in the December 18 development screenshot.
+- [x] Commit a read-only `users` schema/constraint verification script to GitHub (December 21; **not yet executed**).
 - [ ] Verify exact `users` columns, unique constraints, and database migration in the local PostgreSQL instance.
 - [ ] Commit and review verified registration endpoint and input validation.
 - [ ] Verify that stored passwords are securely hashed, not plaintext; test comparison and error paths.
@@ -29,6 +30,20 @@ This is the **living development and patch-history log** for the Expense Tracker
 - [ ] Compare local working files against GitHub and synchronize confirmed implementation code before declaring Phase 7 complete.
 
 ## Chronological development / patch entries
+
+### 2026-12-21 — Phase 7 authentication readiness and initial SQL audit file (GitHub)
+
+**Type:** Development history / diagnostics / repository synchronization checkpoint  
+**Scope:** Authentication schema verification preparation; no live database or runtime application changes
+
+- Reviewed the repo's current Git history, Phase 7 notes, and Google Drive Design Document v0.7. No newer local application changes or December 21 tests were available for verification.
+- Committed a **read-only** PostgreSQL verification helper: [`server/sql/check_auth_schema.sql`](../server/sql/check_auth_schema.sql).
+- The script checks existence and metadata of the local `users` table, its columns and constraints, and presence of `user_id` in expenses, income, recurring expenses, and budgets.
+- The audit SQL **has not been executed** against the local database in this session; actual schema validation remains pending.
+- GitHub's existing backend/frontend remain an older snapshot: registration/login routes and frontend authentication screens have not been verified in this repository.
+- Added the [December 21 dated activity report](./development-status/2026-12-21.md) while preserving Phase 7 as **in progress**.
+
+**Next source commits:** After examining local files and actual PostgreSQL schema, commit verified authentication implementation and tests independently of these documentation/diagnostic commits.
 
 ### 2026-12-19 — Documentation synchronization (GitHub)
 
@@ -90,5 +105,5 @@ This is the **living development and patch-history log** for the Expense Tracker
 5. Make authenticated user identity server-verified. Scope **all** financial-data queries and mutations by owner and test cross-user isolation.
 6. Run functional and security checks before marking login, authorization, or Phase 7 complete.
 
-**Last repository review:** December 19, 2026.  
-**Companion record:** [Phase 7 authentication checkpoint](./development-status/2026-12-19.md).
+**Last repository review:** December 21, 2026.  
+**Latest companion record:** [December 21 Phase 7 authentication readiness checkpoint](./development-status/2026-12-21.md).
