@@ -22,6 +22,7 @@ The code currently committed to GitHub may lag behind the locally documented dev
 ## Development documentation
 
 - [Development & Patch Updates — roadmap and chronological log](docs/development-patch-updates.md)
+- [December 22–23, 2026 — Phase 7 repository and configuration checkpoint](docs/development-status/2026-12-23.md)
 - [December 21, 2026 — Phase 7 authentication readiness](docs/development-status/2026-12-21.md)
 - [December 19, 2026 — Phase 7 authentication checkpoint](docs/development-status/2026-12-19.md)
 - [December 12, 2026 — initial authentication progress](docs/development-status/2026-12-12.md)
@@ -34,6 +35,14 @@ The detailed **Expense Tracker: Design Document v0.7** is maintained separately 
 - `client/` — React application
 - `server/` — Express API and PostgreSQL connection configuration
 - `docs/` — dated development status and patch-history documentation
+
+## Backend environment configuration
+
+A sanitized example is provided in [`server/.env.example`](server/.env.example). The backend's `server/db.js` reads `DB_USER`, `DB_HOST`, `DB_NAME`, `DB_PASSWORD`, and `DB_PORT`.
+
+For local development, copy `server/.env.example` to `server/.env` and enter the PostgreSQL password **only in that local file**. Run backend commands from the `server/` directory, where `dotenv` can read the file. Do not commit local `.env` or other `.env.*` secrets.
+
+The root `.gitignore` excludes environment files but permits safe `.env.example` templates. This setup is not an authentication implementation and does not verify the local database.
 
 ## Phase 7 database verification helper
 
