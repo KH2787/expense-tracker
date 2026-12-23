@@ -20,6 +20,7 @@ This is the **living development and patch-history log** for the Expense Tracker
 - [x] Investigate SQL placeholder (`$1`) behavior and parameter binding.
 - [x] Observe a backend account object with `id`, `username`, `email`, and `created_at` in the December 18 development screenshot.
 - [x] Commit a read-only `users` schema/constraint verification script to GitHub (December 21; **not yet executed**).
+- [x] Commit a safe backend environment template and extend local `.env.*` exclusions (December 22–23; configuration only).
 - [ ] Verify exact `users` columns, unique constraints, and database migration in the local PostgreSQL instance.
 - [ ] Commit and review verified registration endpoint and input validation.
 - [ ] Verify that stored passwords are securely hashed, not plaintext; test comparison and error paths.
@@ -30,6 +31,19 @@ This is the **living development and patch-history log** for the Expense Tracker
 - [ ] Compare local working files against GitHub and synchronize confirmed implementation code before declaring Phase 7 complete.
 
 ## Chronological development / patch entries
+
+### 2026-12-22 to 2026-12-23 — Phase 7 source-control and configuration checkpoint (GitHub)
+
+**Type:** Repository maintenance, safe backend configuration, dated development log  
+**Scope:** Documentation/configuration only — **no new authentication route, UI, SQL migration, or live test**
+
+- Reviewed the repository and the Design Document v0.7. The newest previously recorded account milestone remains the December 18 account-data response; no newer local code/test evidence was available for inspection.
+- Hardened root [`.gitignore`](../.gitignore) to exclude `.env.*` variants while allowing sanitized `.env.example` templates; previously it excluded only `.env`.
+- Added [`server/.env.example`](../server/.env.example) with the environment variable names consumed by `server/db.js`. The password is intentionally empty and must be set only in local `server/.env`.
+- Added the [December 23 overnight checkpoint](./development-status/2026-12-23.md) describing the source-sync gap and outstanding Phase 7 verification.
+- Continued to track registration, password hashing, login/session handling, frontend integration, and user-specific financial record authorization as **not yet verified**.
+
+**Roadmap:** Phase 6 closeout remains recorded; **Phase 7 — User Authentication** remains in progress. The Phase 7 SQL schema audit has not been executed in the developer's local PostgreSQL instance in this session.
 
 ### 2026-12-21 — Phase 7 authentication readiness and initial SQL audit file (GitHub)
 
@@ -105,5 +119,5 @@ This is the **living development and patch-history log** for the Expense Tracker
 5. Make authenticated user identity server-verified. Scope **all** financial-data queries and mutations by owner and test cross-user isolation.
 6. Run functional and security checks before marking login, authorization, or Phase 7 complete.
 
-**Last repository review:** December 21, 2026.  
-**Latest companion record:** [December 21 Phase 7 authentication readiness checkpoint](./development-status/2026-12-21.md).
+**Last repository review:** December 23, 2026.  
+**Latest companion record:** [December 22–23 Phase 7 source-control checkpoint](./development-status/2026-12-23.md).
