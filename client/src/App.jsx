@@ -1,7 +1,47 @@
+import AuthForm from "./AuthForm";
 import { useEffect, useState } from "react";
 import "./App.css";
 
 function App() {
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [sessionError, setSessionError] = useState(""); 
+  
+  useEffect(() => {
+  const checkSession = async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:3000/api/auth/me",
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
+
+      if (response.status === 401) {
+        setUser(null);
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Unable to verify session");
+      }
+
+      const data = await response.json();
+
+      setUser(data.user);
+
+    } catch (error) {
+      console.error("Session error:", error);
+      setSessionError(error.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  checkSession();
+}, []);
+
   const [expenses, setExpenses] = useState([]);
   const [editingId, setEditingId] = useState(null);
 
@@ -46,81 +86,15 @@ function App() {
   const [incomeCategory, setIncomeCategory] = useState("");
   const [incomeDate, setIncomeDate] = useState("");
 
+  const [editingIncomeId, setEditingIncomeId] = useState(null);
 
-  const fetchIncome = async () => {
-    try {
-      const response = await fetch(
-        "http://localhost:3000/api/income"
-      );
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch income")
-      }
-
-      const data = await response.json();
-
-      setIncome(data);
-    } catch (error) {
-      console.error("Error fetching income", error)
-    }
-  };
-
-  useEffect(() => {
-    fetchIncome();
-  }, []);
-
-  const handleIncomeSubmit = async (e) => {
-    e.preventdefault();
-
-    if (
-      !incomeSource.trim() ||
-      !incomeAmount ||
-      Number(incomeAmount) <= 0 ||
-      !incomeCategory.trim() ||
-      !incomeDate
-    ) {
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        "http://localhost:3000/api/income",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type" : "application/json",
-          },
-          body: JSON.stringify({
-            source: incomeSource,
-            amount: incomeAmont,
-            category: incomeCategory,
-            date: incomeDate,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to add income");
-      }
-
-      const newIncome = await response.json();
-
-      setIncome((current) => [newIncome,...current,]);
-
-      setIncomeSource("");
-      setIncomeAmount("");
-      setIncomeCategory("");
-      setIncomeDate("");
-    } catch (error) {
-      console.error("Error adding income:", error)
-    }
-  }
-
-  
   const fetchRecurringExpenses = async () => {
   try {
     const response = await fetch(
-      "http://localhost:3000/api/recurring-expenses"
+      "http://localhost:3000/api/recurring-expenses", {
+        credentials: "include",
+      }
     );
 
     if (!response.ok) {
@@ -129,18 +103,21 @@ function App() {
 
     const data = await response.json();
 
-    console.log("Recurring expenses fetched:", data);
+
+    if (!Array.isArray(data)) {
+
+
+      throw new Error("Invalid recurring expense response");
+
+
+    }
+
 
     setRecurringExpenses(data);
   } catch (error) {
     console.error("Error fetching recurring expenses:", error);
   }
 };
-
-
-  useEffect(() => {
-    fetchRecurringExpenses();
-  }, []);
 
 
   const handleRecurringSubmit = async (e) => {
@@ -161,6 +138,7 @@ function App() {
     const response = await fetch(
       "http://localhost:3000/api/recurring-expenses",
       {
+        credentials: "include",
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -196,7 +174,7 @@ function App() {
 
 const handleRecurringDelete = async (id) => {
   const confirmed = window.confirm(
-    "Are you sure you want to delte this recurring expense?"
+    "Are you sure you want to delete this recurring expense?"
   );
 
   if (!confirmed) {
@@ -207,6 +185,7 @@ const handleRecurringDelete = async (id) => {
     const response = await fetch(
       `http://localhost:3000/api/recurring-expenses/${id}`,
       {
+        credentials: "include",
         method: "DELETE",
       }
     );
@@ -219,7 +198,7 @@ const handleRecurringDelete = async (id) => {
       current.filter((expense) => expense.id !== id)
     );
   } catch (error) {
-    console.error("Error deleting recurring expnese:", error);
+    console.error("Error deleting recurring expense:", error);
   }
 };
 
@@ -229,6 +208,7 @@ const handleRecurringToggle = async (expense) => {
     const response = await fetch(
       `http://localhost:3000/api/recurring-expenses/${expense.id}/status`,
       {
+        credentials: "include",
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -239,13 +219,13 @@ const handleRecurringToggle = async (expense) => {
       }
     );
 
-    if (!respnose.ok) {
-      throw new Error("Failed to update reucrring expnese");
+    if (!response.ok) {
+      throw new Error("Failed to update recurring expense");
     }
 
     const updatedExpense = await response.json();
 
-    setRecurringExpneses((current) => 
+    setRecurringExpenses((current) => 
       current.map((item) =>
         item.id === updatedExpense.id ? updatedExpense : item
         )
@@ -257,6 +237,71 @@ const handleRecurringToggle = async (expense) => {
     );
   }
 };
+ 
+
+const handleIncomeSubmit = async (e) => {
+    e.preventDefault();
+
+    if (
+      !incomeSource.trim() ||
+      !incomeAmount ||
+      Number(incomeAmount) <= 0 ||
+      !incomeCategory.trim() ||
+      !incomeDate
+    ) {
+      return;
+    }
+
+    try {
+      const url = editingIncomeId
+        ? `http://localhost:3000/api/income/${editingIncomeId}`
+        : "http://localhost:3000/api/income";
+
+      const method = editingIncomeId ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+          credentials: "include",
+          method,
+          headers: {
+            "Content-Type" : "application/json",
+          },
+          body: JSON.stringify({
+            source: incomeSource,
+            amount: incomeAmount,
+            category: incomeCategory,
+            date: incomeDate,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to add income");
+      }
+
+      const savedIncome = await response.json();
+
+      if (editingIncomeId) {
+        setIncome((current) => 
+          current.map((item) =>
+            item.id === savedIncome.id ? savedIncome : item
+          )
+        );
+      } else {
+        setIncome((current) => [
+          savedIncome,
+          ...current,
+        ]);
+      }
+
+      setIncomeSource("");
+      setIncomeAmount("");
+      setIncomeCategory("");
+      setIncomeDate("");
+      setEditingIncomeId(null);
+    } catch (error) {
+      console.error("Error adding income:", error)
+    }
+  };
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -267,45 +312,87 @@ const handleRecurringToggle = async (expense) => {
     setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
   };
 
-  useEffect(() => {
-    fetchExpenses();
-  }, []);
-
-
-  const fetchExpenses = () => {
-    fetch("http://localhost:3000/api/expenses")
-      .then((response) => response.json())
-      .then((data) => {
-        setExpenses(data);
-      })
-      .catch((error) => {
-        console.error("Error fetching expenses:", error);
+  const fetchExpenses = async () => {
+    try {
+      const response = await fetch("http://localhost:3000/api/expenses", {
+        credentials: "include",
       });
+      if (!response.ok) {
+        throw new Error("Failed to fetch expenses");
+      }
+      const data = await response.json();
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid expense response");
+      }
+      setExpenses(data);
+    } catch (error) {
+      console.error("Error fetching expenses:", error);
+    }
   };
 
   
-  useEffect(() => {
-    fetch(`http://localhost:3000/api/budgets/${budgetMonth}`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to fetch budget");
-        }
+  const userId = user?.id;
 
-        return response.json();
-      })
-      .then((data) => {
-        console.log("Fetched budget:", data);
-        
-        if (data) {
-          setBudgetAmount(data.amount);
-        } else {
-          setBudgetAmount("");
+  // Load only the signed-in user's records, canceling in-flight requests
+  // when the active account changes or the component unmounts.
+  useEffect(() => {
+    if (!userId) return;
+
+    const controller = new AbortController();
+    const loadRecords = async (endpoint, setter) => {
+      try {
+        const response = await fetch(`http://localhost:3000/api/${endpoint}`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Failed to fetch ${endpoint}`);
+        const records = await response.json();
+        if (!Array.isArray(records)) throw new Error(`Invalid ${endpoint} response`);
+        if (!controller.signal.aborted) setter(records);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error(`Error fetching ${endpoint}:`, error);
         }
-      })
-      .catch((error) => {
+      }
+    };
+
+    void Promise.all([
+      loadRecords("income", setIncome),
+      loadRecords("expenses", setExpenses),
+      loadRecords("recurring-expenses", setRecurringExpenses),
+    ]);
+
+    return () => controller.abort();
+  }, [userId]);
+
+  useEffect(() => {
+  if (!userId || !budgetMonth) return;
+  const controller = new AbortController();
+  fetch(`http://localhost:3000/api/budgets/${budgetMonth}`, {
+    signal: controller.signal,
+    credentials: "include",
+  })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("Failed to fetch budget");
+      }
+
+      return response.json();
+    })
+    .then((data) => {
+      if (data) {
+        setBudgetAmount(data.amount);
+      } else {
+        setBudgetAmount("");
+      }
+    })
+    .catch((error) => {
+      if (error.name !== "AbortError") {
         console.error("Error fetching budget:", error);
-      });
-  }, [budgetMonth]);
+      }
+    });
+  return () => controller.abort();
+}, [budgetMonth, userId]);
 
 
   const handleSubmit = async (e) => {
@@ -340,12 +427,12 @@ const handleRecurringToggle = async (expense) => {
       date,
     };
 
-    console.log("editingID:", editingId);
-    console.log("expenseData:", expenseData);
+
 
     try {
       if (editingId) {
         const response = await fetch(`http://localhost:3000/api/expenses/${editingId}`, {
+          credentials: "include",
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -359,12 +446,13 @@ const handleRecurringToggle = async (expense) => {
 
         const updatedExpense = await response.json();
 
-        setExpenses(expenses.map((expense) => 
+        setExpenses((current) => current.map((expense) => 
           (expense.id === editingId ? updatedExpense : expense)));
 
         setEditingId(null);
       } else {
         const response = await fetch("http://localhost:3000/api/expenses", {
+          credentials: "include",
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -378,7 +466,7 @@ const handleRecurringToggle = async (expense) => {
 
         const savedExpense = await response.json();
 
-        setExpenses([...expenses, savedExpense]);
+        setExpenses((current) => [...current, savedExpense]);
       }
       
       setDescription("");
@@ -390,6 +478,45 @@ const handleRecurringToggle = async (expense) => {
     }
   };
 
+const handleIncomeDelete = async (id) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this income record?"
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `http://localhost:3000/api/income/${id}`,
+      {
+        credentials: "include",
+        method: "DELETE",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to delete income");
+    }
+
+    setIncome((current) => 
+      current.filter((item) => item.id !== id)
+    );
+  } catch (error) {
+    console.error("Error deleting income:", error);
+  }
+};
+
+const handleIncomeEdit = (item) => {
+  setEditingIncomeId(item.id);
+
+  setIncomeSource(item.source);
+  setIncomeAmount(item.amount);
+  setIncomeCategory(item.category);
+  setIncomeDate(item.date.split("T")[0]);
+};
+
 
 const handleDelete = async (id) => {
   const confirmed = window.confirm("Are you sure you want to delete this expense?");
@@ -397,14 +524,15 @@ const handleDelete = async (id) => {
 
   try {
     const response = await fetch(`http://localhost:3000/api/expenses/${id}`, {
+      credentials: "include",
       method: "DELETE",
     });
 
-    if (response.ok) {
+    if (!response.ok) {
       throw new Error("Failed to delete expense");
     }
 
-    setExpenses(expenses.filter((expense) => expense.id !== id));
+    setExpenses((current) => current.filter((expense) => expense.id !== id));
   } catch (error) {
     console.error("Error deleting expense:", error);
   }
@@ -424,7 +552,24 @@ const totalSpent = expenses.reduce((total, expense) => {
 }, 0);
 
 const expenseCount = expenses.length;
+
 const averageExpense = expenseCount > 0 ? totalSpent / expenseCount : 0;
+
+const totalIncome = income.reduce((total, item) => {
+  return total + Number(item.amount);
+}, 0);
+
+const netBalance = totalIncome - totalSpent;
+
+const formatCurrency = (amount) => {
+  const value = Number(amount);
+
+  if (value < 0) {
+    return `-$${Math.abs(value).toFixed(2)}`;
+  }
+
+  return `$${value.toFixed(2)}`;
+};
 
 
 const formatDate = (dateString) => {
@@ -486,12 +631,13 @@ const progressPercent = Math.min(budgetPercent, 100);
 
 
 const handleBudgetSave = async () => {
-  if (!budgetMonth || Number(budgetAmount) < 0) {
+  if (!budgetMonth || String(budgetAmount).trim() === "" || !Number.isFinite(Number(budgetAmount)) || Number(budgetAmount) < 0) {
     return;
   }
 
   try {
-    const reponse = await fetch(`http://localhost:3000/api/budgets/${budgetMonth}`, {
+    const response = await fetch(`http://localhost:3000/api/budgets/${budgetMonth}`, {
+      credentials: "include",
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -505,7 +651,6 @@ const handleBudgetSave = async () => {
 
     const savedBudget = await response.json();
 
-    console.log("Budget saved:", savedBudget);
 
     setBudgetAmount(savedBudget.amount);
   } catch (error) {
@@ -525,7 +670,7 @@ const spendingByCategory = expenses.reduce((totals, expense) => {
   }
 
   return totals;
-}, {});
+}, Object.create(null));
 
 
 const categoryData = Object.entries(spendingByCategory)
@@ -533,7 +678,7 @@ const categoryData = Object.entries(spendingByCategory)
     category,
     amount,
   }))
-  .sort((a, b) => b.amount - a.mount);
+  .sort((a, b) => b.amount - a.amount);
 
 
 const highestCategoryAmount =
@@ -548,6 +693,7 @@ const handleProcessDueExpenses = async () => {
     const response = await fetch(
       "http://localhost:3000/api/recurring-expenses/process-due",
       {
+        credentials: "include",
         method: "POST",
       }
     );
@@ -580,12 +726,56 @@ const handleProcessDueExpenses = async () => {
   }
 };
 
+const handleLogout = async () => {
+  try {
+    const response = await fetch(
+      "http://localhost:3000/api/auth/logout",
+      {
+        method: "POST",
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok && response.status !== 401) {
+      throw new Error("Unable to log out");
+    }
+
+    // Return to the login screen and reset application state
+    window.location.reload();
+
+  } catch (error) {
+    console.error("Logout error:", error);
+    window.alert("Unable to log out. Please try again.");
+  }
+};
+
+
+if (authLoading) {
+  return (
+    <div className="auth-container">
+      <p>Loading Expense Tracker...</p>
+    </div>
+  );
+}
+
+if (sessionError) {
+  return (
+    <div className="auth-container">
+      <p>{sessionError}</p>
+    </div>
+  );
+}
+
+if (!user) {
+  return <AuthForm onLogin={setUser} />;
+}
+
   return (
     <div className="app-container">
       <header className="app-header">
         <div>
           <h1>Expense Tracker</h1>
-          <p>Track and manage your personal spending.</p>
+          <p>Welcome back, {user.username}!</p>
         </div>
 
         <button 
@@ -593,19 +783,28 @@ const handleProcessDueExpenses = async () => {
           onClick={toggleTheme} 
           aria-label="Toggle light and dark theme">{theme === "dark" ? "🌞 Light Mode" : "🌙 Dark Mode"}
         </button>
+
+        <button className="logout-button" onClick={handleLogout}>Logout</button>
       </header>
 
       <section className="summary-grid">
         <div  className="summary-card">
-          <p>Total Spent</p>
-          <h2>${totalSpent.toFixed(2)}</h2> 
+          <p>Total Income</p>
+          <h2>{formatCurrency(totalIncome)}</h2> 
         </div>
 
         <div className="summary-card">
-          <p>Expenses</p>
-          <h2>{expenseCount}</h2>
+          <p>Total Expenses</p>
+          <h2>{formatCurrency(totalSpent)}</h2>
         </div>
 
+        <div className = "summary-card">
+          <p>Net Balance</p>
+          <h2 className={netBalance < 0 ? "negative-balance" : ""}>
+            {formatCurrency(netBalance)}
+            </h2>
+          </div>
+          
         <div className="summary-card">
           <p>Average Expense</p>
           <h2>${averageExpense.toFixed(2)}</h2>
@@ -857,7 +1056,7 @@ const handleProcessDueExpenses = async () => {
             type="text"
             placeholder="Source"
             value={incomeSource}
-            onchange={(e) => 
+            onChange={(e) => 
               setIncomeSource(e.target.value)
             }
             required
@@ -898,7 +1097,7 @@ const handleProcessDueExpenses = async () => {
             type="submit"
             className="primary-button"
           >
-            Add Income
+            {editingIncomeId ? "Update Income" : "Add Income"}
           </button>
         </form>
 
@@ -923,6 +1122,12 @@ const handleProcessDueExpenses = async () => {
                   <strong>${Number(item.amount).toFixed(2)}</strong>
 
                   <span>{formatDate(item.date)}</span>
+                </div>
+
+                <div className="income-actions">
+                  <button onClick={() => handleIncomeEdit(item)}>Edit</button>
+                  <button className="delete-button"
+                          onClick={() => handleIncomeDelete(item.id)}>Delete</button>
                 </div>
               </div>
             ))

@@ -1,8 +1,113 @@
+/* =========================
+   AUTHENTICATION
+========================= */
+
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.auth-card h1 {
+  margin: 0;
+  text-align: center;
+}
+
+.auth-subtitle {
+  text-align: center;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-form label {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.auth-form input {
+  width: 100%;
+  padding: 12px;
+
+  background-color: var(--background);
+  color: var(--text-primary);
+
+  border: 1px solid var(--border);
+  border-radius: 6px;
+
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.auth-form input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.auth-form .primary-button {
+  margin-top: 12px;
+}
+
+.auth-switch {
+  text-align: center;
+  color: var(--text-secondary);
+  margin-top: 24px;
+}
+
+.auth-switch button {
+  background: transparent;
+  border: none;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-switch button:hover {
+  text-decoration: underline;
+}
+
+.auth-error {
+  color: var(--danger);
+}
+
+.auth-message {
+  color: var(--primary);
+}
+
+.auth-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .app-container {
   max-width: 1000px;
   margin: 0 auto;
   padding: 40px 20px;
-}
+} 
 
 .app-header {
   display: flex;
@@ -46,6 +151,39 @@
   outline-offset: 2px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.logout-button {
+  background-color: #7f1d1d;
+  color: #fecaca;
+  border: 1px solid #fecaca;
+  border-radius: 3px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.logout-button:hover {
+  background-color: #991b1b;
+}
+
+/* Light theme logout button */
+
+[data-theme="light"] .logout-button {
+  background-color: #fecaca;
+  color: #7f1d1d;
+  border-color: #7f1d1d;
+}
+
+[data-theme="light"] .logout-button:hover {
+  background-color: #fca5a5;
+}
+
 .dashboard {
   display: grid;
   grid-template-columns: 1fr 1.5fr;
@@ -63,6 +201,8 @@
   font-size: 0.8rem;
   font-weight: 600;
 }
+
+
 
 .summary-grid {
   display: grid;
@@ -177,30 +317,6 @@
   border-radius: 8px; 
 }
 
-.recurring-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.recurring-actions button {
-  padding: 7px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background-color: var(--surface-light);
-  color: var(--text-primary);
-  cursor: pointer;
-
-  transition:
-    background-color 0.2 ease,
-    color 0.2s ease,
-    opacity 0.2s ease,
-}
-
-.recurring-actions button:hover {
-  opacity: 0.8;
-}
-
 .recurring-disabled {
   opacity: 0.55;
 }
@@ -259,6 +375,94 @@
 .recurring-message {
   margin-bottom: 18px;
   color: var(--text-secondary);
+}
+
+.income-section {
+  margin-bottom: 30px;
+  padding: 24px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.income-section h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.income-form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.income-form input {
+  width: 100%;
+  padding: 10px 12px;
+  background-color: var(--background);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.income-form input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.income-form .primary-button {
+  width: fit-content;
+}
+
+.income-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.income-card {
+  display: grid;
+  grid-template-columns: 1fr 180px auto;
+  align-items: center;
+  gap: 20px;
+
+  padding: 16px;
+
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.income-card h3 {
+  margin: 0 0 8px;
+}
+
+.income-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.income-details strong {
+  color: var(--primary);
+  font-size: 1.1rem;
+}
+
+.income-details span {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.income-empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.negative-balance {
+  color: var(--danger)
 }
 
 .category-section {
@@ -491,83 +695,138 @@
   outline-offset: 2px;
 }
 
-.expense-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
+/*.delete-button {
+  color: var(--danger); 
+  border-color: var(--danger);
+  background: transparent
+}*/
+
+/* ========== ACTION BUTTON LAYOUT ========== */
+.expense-actions button,
+.income-actions button,
+.recurring-actions button {
+  min-width: 54px;
+  padding: 7px 12px;
+
+  border-radius: 3px;
+
+  font: inherit;
+  cursor: pointer;
+
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.2s ease;
 }
 
-.expense-actions button {
-  transition: background-color 0.2s ease,
-              border-color 0.2s ease,
-              transform 0.2s ease;
-
-  padding: 5px 10px;
+.income-actions,
+.recurring-actions {
+  justify-content: flex-end;
 }
 
-.expense-actions button:focus,
-.primary-button:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
 
-.expense-actions .delete-button {
-  background-color: #7f1d1d;
-  color: #fecaca;
-  border: 1px solid #fecaca;
-}
-
-.expense-actions .delete-button:hover {
-  background-color: #991b1b;
-  color: var(--text-primary);
-  border: 1px solid var(--text-primary);
-
-  transform: translateY(-1px);
-}
-
-[data-theme="light"] .expense-actions .delete-button {
-  background-color: #fecaca;
-  color: #7f1d1d;
-  border: 1px solid #7f1d1d;
-}
-
-[data-theme="light"] .expense-actions .delete-button:hover {
-  background-color: #7f1d1d;
-  color: var(--text-primary);
-  border: 1px solid var(--text-primary);
-}
-
-.expense-actions button:not(.delete-button) {
+/* ========== DARK THEME EDIT / DISABLE / ENABLE ========== */
+.expense-actions button:not(.delete-button),
+.income-actions button:not(.delete-button),
+.recurring-actions button:not(.delete-button) {
   background-color: var(--surface-light);
   color: #c2e0ff;
   border: 1px solid #c2e0ff;
 }
 
-.expense-actions button:not(.delete-button):hover {
+.expense-actions button:not(.delete-button):hover,
+.income-actions button:not(.delete-button):hover,
+.recurring-actions button:not(.delete-button):hover {
   background-color: #445a7a;
-  border-color: white;
   color: var(--text-primary);
+  border-color: white;
 
   transform: translateY(-1px);
 }
 
-[data-theme="light"] .expense-actions button:not(.delete-button) {
+
+/* ========== DARK THEME DELETE ========== */
+.expense-actions .delete-button,
+.income-actions .delete-button,
+.recurring-actions .delete-button {
+  background-color: #7f1d1d;
+  color: #fecaca;
+  border: 1px solid #fecaca;
+}
+
+.expense-actions .delete-button:hover,
+.income-actions .delete-button:hover,
+.recurring-actions .delete-button:hover {
+  background-color: #991b1b;
+  color: var(--text-primary);
+  border-color: var(--text-primary);
+
+  transform: translateY(-1px);
+}
+
+/* ========== LIGHT THEME EDIT / DISABLE / ENABLE =========== */
+[data-theme="light"] .expense-actions button:not(.delete-button),
+[data-theme="light"] .income-actions button:not(.delete-button),
+[data-theme="light"] .recurring-actions button:not(.delete-button) {
   background-color: var(--surface-light);
   color: #728496;
-  border: 1px solid #728496;
-
+  border-color: #728496;
 }
 
-[data-theme="light"] .expense-actions button:not(.delete-button):hover {
+[data-theme="light"] .expense-actions button:not(.delete-button):hover,
+[data-theme="light"] .income-actions button:not(.delete-button):hover,
+[data-theme="light"] .recurring-actions button:not(.delete-button):hover {
   background-color: #445a7a;
-  border-color: var(--text-primary);
   color: var(--text-primary);
+  border-color: var(--text-primary);
 }
 
-.delete-button {
-  color: var(--danger); 
-  border-color: var(--danger);
-  background: transparent
+[data-theme="light"] .expense-actions .delete-button,
+[data-theme="light"] .income-actions .delete-button,
+[data-theme="light"] .recurring-actions .delete-button {
+  background-color: #fecaca;
+  color: #7f1d1d;
+  border-color: #7f1d1d;
+}
+
+[data-theme="light"] .expense-actions .delete-button:hover,
+[data-theme="light"] .income-actions .delete-button:hover,
+[data-theme="light"] .recurring-actions .delete-button:hover {
+  background-color: #7f1d1d;
+  color: var(--text-primary);
+  border-color: var(--text-primary);
+}
+
+/* ========== ALIGNMENT DETAILS / ACTIONS ========== */
+.expense-details,
+.income-details,
+.recurring-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  gap: 6px;
+  min-width: 160px;
+}
+
+.expense-date,
+.income-details span,
+.recurring-details span {
+  display: block;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.expense-actions,
+.income-actions,
+.recurring-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+
+  margin-top: 4px;
 }
 
 @media (max-width: 700px) {
@@ -587,18 +846,40 @@
     flex-direction: column;
   }
 
-  .recurring-details {
-    align-items: flex-start;
-  }
-
   .recurring-header {
     flex-direction: column;
     align-items: stretch;
   }
 
+  .income-form {
+    grid-template-columns: 1fr;
+  }
+
+  .income-card {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+  }
+
+  .income-actions {
+    justify-content: flex-start;
+  }
+
   .expense-card {
     align-items: flex-start;
     gap: 16px;
+  }
+
+  .expense-details,
+  .income-details,
+  .recurring-details {
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .expense-actions,
+  .income-actions,
+  .recurring-actions {
+    justify-content: flex-start;
   }
 }
 
