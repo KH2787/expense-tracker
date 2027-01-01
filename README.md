@@ -11,19 +11,20 @@ A full-stack personal finance application for recording, organizing, and analyzi
 
 ## Development status and roadmap
 
-**Current development phase: Phase 7 — User Authentication (in progress).**
+**Phase 7 — User Authentication: complete for local development (December 31, 2026; developer-reported tests).** No later phase has been assigned.
 
-**Source synchronization:** On December 31, 2026, authentication changes from the developer's project ZIP were reviewed and pushed to `main` in commit [`f0b9b65`](https://github.com/KH2787/expense-tracker/commit/f0b9b65294760f5a987e9407379ba8c406e35697). **Phase 7 is still in progress:** local database migrations/constraints, clean frontend build, and complete browser-to-database security testing remain pending.
+**Source synchronization:** On December 31, 2026, authentication changes from the developer's project ZIP were reviewed and pushed to `main` in commit [`f0b9b65`](https://github.com/KH2787/expense-tracker/commit/f0b9b65294760f5a987e9407379ba8c406e35697). The developer subsequently reported **19/19 passing live acceptance scenarios** covering auth, data isolation, and final checks. **Local milestone closed**; audit legacy data/FKs and harden deployment settings before production.
 
 - **Prior phases:** Expense management, filtering, analytics, monthly budgets, recurring expenses, and income tracking are covered in the project design document and development notes.
 - **Phase 6 closeout:** Local UI refinement and refresh checks were documented in November 2026.
-- **Phase 7:** Source now includes Argon2id registration/login, PostgreSQL-backed sessions, a React authentication form, and financial API queries scoped by authenticated user ID. The code passed mocked auth smoke tests and frontend lint checks; real PostgreSQL, migration, browser, and cross-account integration tests are not yet complete.
+- **Phase 7:** Auth routes, Argon2id hashing, PostgreSQL-backed sessions, React login/registration, and user-scoped financial APIs are present. Developer-reported local full-stack tests passed (including independent accounts and browser-to-database checks). **Production deployment remains unverified**, and legacy record migration/FK constraints need a separate audit.
 
-The authentication source has been synchronized from the uploaded ZIP, but the **live local PostgreSQL database is not stored in GitHub**. Only the stated source and mock-test checks have been verified; do not infer production readiness or successful database migration.
+The authentication source has been synchronized from the uploaded ZIP, but the **live local PostgreSQL database is not stored in GitHub**. The 19 successful local acceptance scenarios are **developer-reported**, not independently executed by the assistant. Do not infer production readiness or successful migration of all historical records.
 
 ## Development documentation
 
 - [Development & Patch Updates — roadmap and chronological log](docs/development-patch-updates.md)
+- [December 31, 2026 — Phase 7 local acceptance and completion review](docs/development-status/2026-12-31-phase7-acceptance.md)
 - [December 31, 2026 — authentication source review and synchronization](docs/development-status/2026-12-31-auth-source-sync.md)
 - [December 31, 2026 — Phase 7 year-end status and code-sync review](docs/development-status/2026-12-31.md)
 - [December 22–23, 2026 — Phase 7 repository and configuration checkpoint](docs/development-status/2026-12-23.md)
