@@ -32,6 +32,20 @@ This is the **living development and patch-history log** for the Expense Tracker
 
 ## Chronological development / patch entries
 
+### 2026-12-31 — Year-end Phase 7 repository/design-document reconciliation (GitHub)
+
+**Type:** Documentation and status review; **no new application functionality committed**  
+**Reporting period:** Since December 22–23, 2026
+
+- Reviewed the current GitHub `main` branch. The latest pre-review commit was `3c2cb05` from December 23; no subsequent authentication code or database migration commits were found.
+- Reopened the Google Drive **Expense Tracker: Design Document v0.7**, updated December 23, which now describes the read-only PostgreSQL schema inspection script and safe backend environment template committed at the prior checkpoint.
+- Confirmed that `server/server.js` still has no verified registration/login route, `client/src/App.jsx` has no verified authentication UI, and `server/package.json` has no password-hashing dependency.
+- Carried forward the locally documented `users` table and December 18 account response as **previous progress**, not new December 31 implementation work.
+- No live PostgreSQL output, local source diff, registration/login tests, or user-ownership verification were available. Retained all related roadmap items as **unverified**.
+- Created the [December 31 year-end Phase 7 checkpoint](./development-status/2026-12-31.md) for the next development handoff.
+
+**Roadmap impact:** Phase 6 remains a locally reported closeout; **Phase 7 — User Authentication** remains in progress. The next substantive milestone is local schema/code verification, followed by secure registration/login and per-user authorization.
+
 ### 2026-12-22 to 2026-12-23 — Phase 7 source-control and configuration checkpoint (GitHub)
 
 **Type:** Repository maintenance, safe backend configuration, dated development log  
@@ -119,5 +133,5 @@ This is the **living development and patch-history log** for the Expense Tracker
 5. Make authenticated user identity server-verified. Scope **all** financial-data queries and mutations by owner and test cross-user isolation.
 6. Run functional and security checks before marking login, authorization, or Phase 7 complete.
 
-**Last repository review:** December 23, 2026.  
-**Latest companion record:** [December 22–23 Phase 7 source-control checkpoint](./development-status/2026-12-23.md).
+**Last repository review:** December 31, 2026.  
+**Latest companion record:** [December 31 Phase 7 year-end checkpoint](./development-status/2026-12-31.md).
