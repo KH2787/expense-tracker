@@ -33,6 +33,23 @@ This is the **living development and patch-history log** for the Expense Tracker
 
 ## Chronological development / patch entries
 
+### 2027-01-01 — Expanded Phase 7 design-document technical record and documentation reconciliation
+
+**Type:** Technical documentation / security explanation / debugging retrospective / test evidence and roadmap synchronization  
+**Artifacts:** [Expense Tracker: Design Document, v0.7](https://docs.google.com/document/d/1AsV34cpNBPqYe6GcnkYeC5FGjl090rECabWgvU4MB-k/edit) and [this session's technical documentation record](./development-status/2027-01-01-phase7-documentation-expansion.md).
+
+- Re-read the Google Docs design narrative against the committed authentication implementation and [December 31 Phase 7 acceptance results](./development-status/2026-12-31-phase7-acceptance.md). Expanded the document with an implementation-focused Phase 7 technical section, rather than replacing historical planning notes.
+- **Backend implementation excerpts documented:** `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/logout`; validated registration fields and parameterized `pg` queries; Argon2id hash/verify; regenerated and saved sessions; and logout cookie invalidation.
+- **Security configuration documented:** PostgreSQL `connect-pg-simple` sessions (`sessions` table); `expense.sid` HTTP-only and SameSite=Lax development cookie; required `SESSION_SECRET`; local `CORS` and trusted-Origin checks; Helmet; login and registration rate limits; and authorization middleware.
+- **Ownership protections documented:** `WHERE user_id = $1` financial reads, owner-qualified updates/deletes, account-specific `ON CONFLICT (user_id, month)` budgets, and transaction-based recurring due-processing with `FOR UPDATE`.
+- **React and environment documentation expanded:** `AuthForm.jsx`, credentialed `fetch`, `/api/auth/me` session restoration, logout flow, sanitized `server/.env.example`, and clean npm commands.
+- **Troubleshooting retained:** `psql.exe` PowerShell PATH/call-operator handling; restoring missing schema-audit SQL from `origin/main`; Windows `npm ci` `EPERM unlink` on the Argon2 native binary; missing `npm test` script/test file from a stale local checkout; and safe Git stash/fast-forward synchronization. Also explained the earlier review-machine Vite/Rolldown native dependency limitation.
+- **Test evidence incorporated:** one grouped automated smoke test passed with zero failures (synthetic users and mocked database/session store); developer-reported **19/19 live scenarios passed** (6 auth/session, 7 cross-account financial isolation, 6 final negative/security/build checks).
+- **Roadmap unchanged:** Phase 6 previously closed locally; **Phase 7 remains complete for local development as of December 31, 2026**. No Phase 8 was invented. Real-PostgreSQL automated regression coverage, legacy ownership/FK audit, and production HTTPS/cookie/origin hardening remain open.
+- **Evidence boundary:** The documentation expansion is verifiable in the Google Doc and this GitHub documentation commit. The developer performed the live tests locally; the assistant did not independently inspect that database or run those manual requests. **No application source code, local database, credentials, or migrations were modified by this documentation-only update.**
+
+See [full January 1 documentation session record](./development-status/2027-01-01-phase7-documentation-expansion.md).
+
 ### 2026-12-31 — Phase 7 local acceptance and closure
 
 **Type:** User-reported full-stack integration results and roadmap milestone decision  
@@ -141,7 +158,7 @@ See [Phase 7 acceptance report](./development-status/2026-12-31-phase7-acceptanc
 - These were locally reported checks, **not proof** that all corresponding code was pushed.
 - See [November 24 status and closeout](./development-status/2026-11-24.md).
 
-## Notes for the next authentication code commit
+## Continuing engineering safeguards and future patch criteria
 
 1. Review the developer's **actual local** `users` schema and `server/server.js`; do not apply the design document's example schema blindly.
 2. Use parameterized PostgreSQL queries, e.g. `pool.query("SELECT id FROM users WHERE username = $1", [username])`. A bare `$1` in an ordinary `psql` statement is not automatically bound.
@@ -161,5 +178,6 @@ See [Phase 7 acceptance report](./development-status/2026-12-31-phase7-acceptanc
 5. Make authenticated user identity server-verified. Scope **all** financial-data queries and mutations by owner and test cross-user isolation.
 6. Run functional and security checks before marking login, authorization, or Phase 7 complete.
 
-**Last roadmap assessment:** December 31, 2026 (Phase 7 locally complete; developer-reported 19/19 scenarios).  
-**Latest companion record:** [Phase 7 local acceptance review](./development-status/2026-12-31-phase7-acceptance.md).
+**Last documentation reconciliation:** January 1, 2027 (expanded Phase 7 design document, roadmap unchanged).  
+**Phase 7 local acceptance:** December 31, 2026 (developer-reported 19/19 scenarios).  
+**Latest companion record:** [January 1, 2027 — Phase 7 technical documentation expansion](./development-status/2027-01-01-phase7-documentation-expansion.md).
