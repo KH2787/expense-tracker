@@ -13,6 +13,8 @@ A full-stack personal finance application for recording, organizing, and analyzi
 
 **Current development phase: Phase 7 — User Authentication (in progress).**
 
+**Last repository review:** December 31, 2026. The most recent verified authentication work remains the locally documented user-account/database foundation and the committed read-only audit and safe environment template. Registration/login, secure session handling, and per-user authorization still require implementation or verification.
+
 - **Prior phases:** Expense management, filtering, analytics, monthly budgets, recurring expenses, and income tracking are covered in the project design document and development notes.
 - **Phase 6 closeout:** Local UI refinement and refresh checks were documented in November 2026.
 - **Phase 7:** Local PostgreSQL user-account work and an account data response were documented in December 2026. Registration, login, password security, authenticated sessions, and per-user data authorization still require implementation/verification and source synchronization.
@@ -22,6 +24,7 @@ The code currently committed to GitHub may lag behind the locally documented dev
 ## Development documentation
 
 - [Development & Patch Updates — roadmap and chronological log](docs/development-patch-updates.md)
+- [December 31, 2026 — Phase 7 year-end status and code-sync review](docs/development-status/2026-12-31.md)
 - [December 22–23, 2026 — Phase 7 repository and configuration checkpoint](docs/development-status/2026-12-23.md)
 - [December 21, 2026 — Phase 7 authentication readiness](docs/development-status/2026-12-21.md)
 - [December 19, 2026 — Phase 7 authentication checkpoint](docs/development-status/2026-12-19.md)
