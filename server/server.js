@@ -109,9 +109,26 @@ const requireAuth = (req, res, next) => {
         return res.status(401).json({ error: "Authentication required" });
     }
 
+    res.setHeader("Cache-Control", "no-store");
     next(); // allows authenticated requests to proceed to the next middleware or route handler
 };
 
+
+// Shared financial validation (decimal currency, calendar dates, and integer IDs).
+const validText = (value, max) => typeof value === "string" &&
+    value.trim().length > 0 && value.trim().length <= max;
+const validAmount = (value, allowZero = false) => {
+    if (typeof value !== "string" && typeof value !== "number") return false;
+    const text = String(value).trim();
+    return /^\d+(\.\d{1,2})?$/.test(text) && Number(text) <= 99999999.99 &&
+        (allowZero ? Number(text) >= 0 : Number(text) > 0);
+};
+const validDate = (value) => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
+    const parsed = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+const validId = (id) => /^\d+$/.test(id) && Number(id) > 0 && Number(id) <= 2147483647;
 
 app.get("/", (req, res) => {
     res.send("Hello, Expense Tracker API is running");
@@ -372,30 +389,13 @@ app.post("/api/income", requireAuth, async (req, res) => {
   try {
     const { source, amount, category, date } = req.body ?? {};
 
-    if (
-        typeof source !== "string" ||
-        !source.trim() ||
-        (typeof amount !== "number" &&
-         typeof amount !== "string") ||
-        String(amount).trim() === "" ||
-        !Number.isFinite(Number(amount)) ||
-        Number(amount) <= 0 ||
-        typeof category !== "string" ||
-        !category.trim() ||
-        typeof date !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date)
-    ) {
+    if (!validText(source, 255) || !validAmount(amount) || !validText(category, 100)) {
         return res.status(400).json({
             error: "Invalid income information",
         });
     }
 
-    const parsedDate = new Date(`${date}T00:00:00Z`);
-
-    if (
-        Number.isNaN(parsedDate.getTime()) ||
-        parsedDate.toISOString().slice(0, 10) !== date
-    ) {
+    if (!validDate(date)) {
         return res.status(400).json({
             error: "Invalid income date",
         });
@@ -406,7 +406,7 @@ app.post("/api/income", requireAuth, async (req, res) => {
        (source, amount, category, date, user_id)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [source, amount, category, date, req.session.userId]
+      [source.trim(), amount, category.trim(), date, req.session.userId]
     );
 
     res.status(201).json(result.rows[0]);
@@ -424,32 +424,16 @@ app.post("/api/income", requireAuth, async (req, res) => {
 app.put("/api/income/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    if (!validId(id)) return res.status(400).json({ error: "Invalid record ID" });
     const { source, amount, category, date } = req.body ?? {};
 
-    if (
-      typeof source !== "string" ||
-      !source.trim() ||
-      (typeof amount !== "number" &&
-       typeof amount !== "string") ||
-      String(amount).trim() === "" ||
-      !Number.isFinite(Number(amount)) ||
-      Number(amount) <= 0 ||
-      typeof category !== "string" ||
-      !category.trim() ||
-      typeof date !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date)
-    ) {
+    if (!validText(source, 255) || !validAmount(amount) || !validText(category, 100)) {
       return res.status(400).json({
         error: "Invalid income information",
       });
     }
 
-    const parsedDate = new Date(`${date}T00:00:00Z`);
-
-    if (
-      Number.isNaN(parsedDate.getTime()) ||
-      parsedDate.toISOString().slice(0, 10) !== date
-    ) {
+    if (!validDate(date)) {
       return res.status(400).json({
         error: "Invalid income date",
       });
@@ -463,7 +447,7 @@ app.put("/api/income/:id", requireAuth, async (req, res) => {
            date = $4
        WHERE id = $5 AND user_id = $6
        RETURNING *`,
-      [source, amount, category, date, id, req.session.userId]
+      [source.trim(), amount, category.trim(), date, id, req.session.userId]
     );
 
     if (result.rows.length === 0) {
@@ -487,6 +471,7 @@ app.put("/api/income/:id", requireAuth, async (req, res) => {
 app.delete("/api/income/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    if (!validId(id)) return res.status(400).json({ error: "Invalid record ID" });
 
     const result = await pool.query(
       `DELETE FROM income
@@ -542,20 +527,9 @@ app.post("/api/recurring-expenses", requireAuth, async (req, res) => {
       category,
       frequency,
       next_due_date
-    } = req.body;
+    } = req.body ?? {};
 
-    if (
-        typeof description !== "string" ||
-        !description.trim() ||
-        (typeof amount !== "number" &&
-         typeof amount !== "string") ||
-        String(amount).trim() === "" ||
-        !Number.isFinite(Number(amount)) ||
-        Number(amount) <= 0 ||
-        typeof category !== "string" ||
-        !category.trim() ||
-        !next_due_date
-    ) {
+    if (!validText(description, 255) || !validAmount(amount) || !validText(category, 100) || !validDate(next_due_date)) {
         return res.status(400).json({
             error: "Invalid recurring expense information",
         });
@@ -576,9 +550,9 @@ app.post("/api/recurring-expenses", requireAuth, async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
       [
-        description,
+        description.trim(),
         amount,
-        category,
+        category.trim(),
         frequency,
         next_due_date,
         req.session.userId,
@@ -689,7 +663,8 @@ app.post("/api/recurring-expenses/process-due", requireAuth, async (req, res) =>
 app.patch("/api/recurring-expenses/:id/status", requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
-        const { active } = req.body;
+    if (!validId(id)) return res.status(400).json({ error: "Invalid record ID" });
+        const { active } = req.body ?? {};
 
         if (typeof active !== "boolean") {
             return res.status(400).json({
@@ -723,6 +698,7 @@ app.patch("/api/recurring-expenses/:id/status", requireAuth, async (req, res) =>
 app.delete("/api/recurring-expenses/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    if (!validId(id)) return res.status(400).json({ error: "Invalid record ID" });
 
     const result = await pool.query(
       `DELETE FROM recurring_expenses
@@ -776,12 +752,16 @@ app.get("/api/expenses", requireAuth, async (req, res) => {
 
 app.post("/api/expenses", requireAuth, async (req, res) => {
     try {
-        const { description, amount, category } = req.body;
+        const { description, amount, category, date } = req.body ?? {};
+    if (!validText(description, 255) || !validAmount(amount) || !validText(category, 100) || !validDate(date)) {
+        return res.status(400).json({ error: "Invalid expense information" });
+    }
+
         const result = await pool.query(
             `INSERT INTO expenses (description, amount, category, date, user_id)
             VALUES ($1, $2, $3, $4, $5)
             RETURNING *`,
-            [description, amount, category, new Date(), req.session.userId]
+            [description.trim(), amount, category.trim(), date, req.session.userId]
         );
 
         res.status(201).json(result.rows[0]);
@@ -797,8 +777,13 @@ app.post("/api/expenses", requireAuth, async (req, res) => {
 app.put("/api/expenses/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    if (!validId(id)) return res.status(400).json({ error: "Invalid record ID" });
 
-    const { description, amount, category, date } = req.body;
+    const { description, amount, category, date } = req.body ?? {};
+    if (!validText(description, 255) || !validAmount(amount) || !validText(category, 100) || !validDate(date)) {
+        return res.status(400).json({ error: "Invalid expense information" });
+    }
+
 
     const result = await pool.query(
       `UPDATE expenses
@@ -808,7 +793,7 @@ app.put("/api/expenses/:id", requireAuth, async (req, res) => {
            date = $4
        WHERE id = $5 AND user_id = $6
        RETURNING *`,
-      [description, amount, category, date, id, req.session.userId]
+      [description.trim(), amount, category.trim(), date, id, req.session.userId]
     );
 
     if (result.rows.length === 0) {
@@ -831,6 +816,7 @@ app.put("/api/expenses/:id", requireAuth, async (req, res) => {
 app.delete("/api/expenses/:id", requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
+    if (!validId(id)) return res.status(400).json({ error: "Invalid record ID" });
 
         const result = await pool.query(
             `DELETE FROM expenses WHERE id = $1 AND user_id = $2 
@@ -858,7 +844,7 @@ app.get("/api/budgets/:month", requireAuth, async (req, res) => {
   try {
     const { month } = req.params;
 
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    if (!validDate(`${month}-01`)) {
         return res.status(400).json({
             error: "Invalid budget month",
         });
@@ -890,9 +876,9 @@ app.get("/api/budgets/:month", requireAuth, async (req, res) => {
 app.put("/api/budgets/:month", requireAuth, async (req, res) => {
   try {
     const { month } = req.params;
-    const { amount } = req.body;
+    const { amount } = req.body ?? {};
 
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    if (!validDate(`${month}-01`)) {
         return res.status(400).json({
             error: "Invalid budget month",
         });
@@ -900,13 +886,7 @@ app.put("/api/budgets/:month", requireAuth, async (req, res) => {
 
     const normalizedMonth = `${month}-01`;
 
-    if (
-      (typeof amount !== "number" &&
-       typeof amount !== "string") ||
-      String(amount).trim() === "" ||
-      !Number.isFinite(Number(amount)) ||
-      Number(amount) < 0
-    ) {
+    if (!validAmount(amount, true)) {
       return res.status(400).json({
         error: "Invalid budget amount",
       });
@@ -945,6 +925,10 @@ app.use((err, req, res, next) => {
         return res.status(400).json({
             error: "Invalid JSON request"
         });
+    }
+
+    if (err.type === "entity.too.large") {
+        return res.status(413).json({ error: "Request body too large" });
     }
 
     // Handle unexpected server errors
