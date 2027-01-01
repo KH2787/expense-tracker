@@ -10,7 +10,7 @@ This is the **living development and patch-history log** for the Expense Tracker
 | --- | --- | --- |
 | Earlier stages | React/Vite frontend, Express API, PostgreSQL integration, expense CRUD, filters and analytics | Work described in the design document; this repository's current source reflects an earlier snapshot |
 | **Phase 6** | Monthly budgets, category spending analytics, recurring expense/billing management, income tracking, transaction-action UI refinements | Locally documented; UI polish and refresh checks reported complete at Phase 6 closeout, November 24–26 |
-| **Phase 7 — User Authentication** | User accounts and `users` database model; registration/login; secure password verification; session or token handling; per-user authorization for financial records | **In progress**; initial account-related database work and an account response are documented, but end-to-end authentication remains unverified |
+| **Phase 7 — User Authentication** | User accounts and `users` database model; registration/login; Argon2id password verification; PostgreSQL-backed sessions; per-user authorization for financial records | **Source code synchronized December 31, 2026** (auth routes, session middleware, React auth UI, user-scoped financial routes, and smoke tests). **Still in progress:** live database migration/constraints, clean frontend build, and browser-to-DB testing remain unverified |
 | After Phase 7 | Follow-on priorities | Not defined here; do not assign new phase numbers without agreeing on the roadmap |
 
 ### Phase 7 acceptance / completion checklist
@@ -22,15 +22,30 @@ This is the **living development and patch-history log** for the Expense Tracker
 - [x] Commit a read-only `users` schema/constraint verification script to GitHub (December 21; **not yet executed**).
 - [x] Commit a safe backend environment template and extend local `.env.*` exclusions (December 22–23; configuration only).
 - [ ] Verify exact `users` columns, unique constraints, and database migration in the local PostgreSQL instance.
-- [ ] Commit and review verified registration endpoint and input validation.
-- [ ] Verify that stored passwords are securely hashed, not plaintext; test comparison and error paths.
-- [ ] Commit and test login and authenticated session/token lifecycle (including logout where applicable).
-- [ ] Wire up and test frontend registration/login user experience.
-- [ ] Enforce authenticated-user ownership for **expenses, income, recurring expenses, and budgets**, including existing-record migration.
-- [ ] Test unauthorized requests, duplicate account data, invalid credentials, and access to another user's records.
-- [ ] Compare local working files against GitHub and synchronize confirmed implementation code before declaring Phase 7 complete.
+- [x] Commit and source-review registration/login/logout/session routes, Argon2id hashing, server-scoped ownership queries, and React authentication form (`f0b9b65`).
+- [x] Run an isolated authentication smoke test with **synthetic accounts and a mocked database/session store**, including invalid credentials, duplicate names, cross-account update rejection, and logout.
+- [x] Resolve frontend lint errors and add mandatory `SESSION_SECRET` validation/configuration instructions.
+- [ ] Verify the live PostgreSQL `users` table, unique username/email constraints, owner foreign keys, and `(user_id, month)` budget uniqueness.
+- [ ] Run clean client dependency install and production build in the development environment.
+- [ ] Verify passwords are hashed in the **live database**, and test real registration, login, session persistence, and invalid credential behavior.
+- [ ] Test the frontend signup/login/logout flow end to end in a real browser.
+- [ ] Verify migration of existing financial records and cross-account isolation for **expenses, income, recurring expenses, and budgets**.
+- [ ] Test all negative authorization paths and document full-stack results before declaring Phase 7 complete.
 
 ## Chronological development / patch entries
+
+### 2026-12-31 — Phase 7 source synchronization and code review (GitHub)
+
+**Type:** Authentication source implementation / security review / regression tests  
+**Commit:** [`f0b9b65`](https://github.com/KH2787/expense-tracker/commit/f0b9b65294760f5a987e9407379ba8c406e35697)
+
+- Imported and reviewed the user's actual local ZIP rather than implementing speculative code from the design document.
+- Pushed **eight source/config/test files**: Express authenticated routes and owner-scoped financial queries, React login/register experience and styling, backend dependencies/lockfile, synthetic smoke tests, and safe `SESSION_SECRET` example.
+- Applied targeted fixes to the uploaded code: React authenticated fetch effect and lint errors, missing-session-secret startup validation, empty registration request handling, input length hints, and testable Express app export.
+- Verified `node --check`, client ESLint, and an isolated `npm test` case (synthetic users, mocked PostgreSQL and sessions). **GitHub blobs matched the reviewed source checksums**.
+- The full frontend production build did not complete on the review machine because the Windows-supplied `node_modules` lacked the Linux Rolldown native binding; a clean install/build is still required.
+- Local PostgreSQL schema, live password storage, session persistence, and full-stack cross-user ownership tests could not be verified. **Phase 7 remains in progress.**
+- See the [full source review, test results and follow-up](./development-status/2026-12-31-auth-source-sync.md).
 
 ### 2026-12-31 — Year-end Phase 7 repository/design-document reconciliation (GitHub)
 
@@ -133,5 +148,5 @@ This is the **living development and patch-history log** for the Expense Tracker
 5. Make authenticated user identity server-verified. Scope **all** financial-data queries and mutations by owner and test cross-user isolation.
 6. Run functional and security checks before marking login, authorization, or Phase 7 complete.
 
-**Last repository review:** December 31, 2026.  
-**Latest companion record:** [December 31 Phase 7 year-end checkpoint](./development-status/2026-12-31.md).
+**Last repository review:** December 31, 2026 (authentication source synchronized).  
+**Latest companion record:** [Phase 7 authentication source synchronization and test review](./development-status/2026-12-31-auth-source-sync.md).
