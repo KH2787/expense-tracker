@@ -1,17 +1,37 @@
+import CategorySection from "./components/CategorySection";
+import BudgetSection from "./components/BudgetSection";
+import DashboardSummary from "./components/DashboardSummary";
+import { apiFetch, authenticatedFetch } from "./services/api";
+import { formatDate } from "./utils/formatters";
 import AuthForm from "./AuthForm";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 
 function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [sessionError, setSessionError] = useState(""); 
+  const [sessionError, setSessionError] = useState("");
+  const [requestError, setRequestError] = useState("");
+  const [recordsLoading, setRecordsLoading] = useState(true);
+  const [recordsFailed, setRecordsFailed] = useState(false);
+  const [budgetFailed, setBudgetFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const mutationLock = useRef(false);
+  const beginMutation = () => {
+    if (mutationLock.current || recordsLoading || recordsFailed) return false;
+    mutationLock.current = true;
+    setBusy(true);
+    setRequestError("");
+    return true;
+  };
+  const endMutation = () => { mutationLock.current = false; setBusy(false); }; 
   
   useEffect(() => {
   const checkSession = async () => {
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/auth/me",
+      const response = await apiFetch(
+        "/api/auth/me",
         {
           credentials: "include",
           cache: "no-store",
@@ -60,10 +80,13 @@ function App() {
   const [sortOrder, setSortOrder] = useState("newest"); 
 
   const [budgetMonth, setBudgetMonth] = useState(
-    new Date().toISOString().slice(0, 7)
+    `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`
   );
 
   const [budgetAmount, setBudgetAmount] = useState("");
+  const [savedBudget, setSavedBudget] = useState(null);
+  const [budgetLoading, setBudgetLoading] = useState(true);
+  const [budgetSaving, setBudgetSaving] = useState(false);
 
   const [recurringExpenses, setRecurringExpenses] = useState([]);
 
@@ -91,8 +114,8 @@ function App() {
 
   const fetchRecurringExpenses = async () => {
   try {
-    const response = await fetch(
-      "http://localhost:3000/api/recurring-expenses", {
+    const response = await authenticatedFetch(
+      "/api/recurring-expenses", {
         credentials: "include",
       }
     );
@@ -116,6 +139,7 @@ function App() {
     setRecurringExpenses(data);
   } catch (error) {
     console.error("Error fetching recurring expenses:", error);
+      setRequestError(error.message);
   }
 };
 
@@ -134,9 +158,10 @@ function App() {
     return;
   }
 
+  if (!beginMutation()) return;
   try {
-    const response = await fetch(
-      "http://localhost:3000/api/recurring-expenses",
+    const response = await authenticatedFetch(
+      "/api/recurring-expenses",
       {
         credentials: "include",
         method: "POST",
@@ -168,7 +193,8 @@ function App() {
     setRecurringDueDate("");
   } catch (error) {
     console.error("Error creating recurring expense:", error);
-  }
+      setRequestError(error.message);
+  } finally { endMutation(); }
 };
 
 
@@ -181,9 +207,10 @@ const handleRecurringDelete = async (id) => {
     return;
   }
 
+  if (!beginMutation()) return;
   try {
-    const response = await fetch(
-      `http://localhost:3000/api/recurring-expenses/${id}`,
+    const response = await authenticatedFetch(
+      `/api/recurring-expenses/${id}`,
       {
         credentials: "include",
         method: "DELETE",
@@ -199,14 +226,16 @@ const handleRecurringDelete = async (id) => {
     );
   } catch (error) {
     console.error("Error deleting recurring expense:", error);
-  }
+      setRequestError(error.message);
+  } finally { endMutation(); }
 };
 
 
 const handleRecurringToggle = async (expense) => {
+  if (!beginMutation()) return;
   try {
-    const response = await fetch(
-      `http://localhost:3000/api/recurring-expenses/${expense.id}/status`,
+    const response = await authenticatedFetch(
+      `/api/recurring-expenses/${expense.id}/status`,
       {
         credentials: "include",
         method: "PATCH",
@@ -235,7 +264,8 @@ const handleRecurringToggle = async (expense) => {
       "Error updating recurring expense:",
       error
     );
-  }
+    setRequestError(error.message);
+  } finally { endMutation(); }
 };
  
 
@@ -252,14 +282,15 @@ const handleIncomeSubmit = async (e) => {
       return;
     }
 
-    try {
+    if (!beginMutation()) return;
+  try {
       const url = editingIncomeId
-        ? `http://localhost:3000/api/income/${editingIncomeId}`
-        : "http://localhost:3000/api/income";
+        ? `/api/income/${editingIncomeId}`
+        : "/api/income";
 
       const method = editingIncomeId ? "PUT" : "POST";
 
-      const response = await fetch(url, {
+      const response = await authenticatedFetch(url, {
           credentials: "include",
           method,
           headers: {
@@ -300,7 +331,8 @@ const handleIncomeSubmit = async (e) => {
       setEditingIncomeId(null);
     } catch (error) {
       console.error("Error adding income:", error)
-    }
+      setRequestError(error.message);
+    } finally { endMutation(); }
   };
 
   useEffect(() => {
@@ -314,7 +346,7 @@ const handleIncomeSubmit = async (e) => {
 
   const fetchExpenses = async () => {
     try {
-      const response = await fetch("http://localhost:3000/api/expenses", {
+      const response = await authenticatedFetch("/api/expenses", {
         credentials: "include",
       });
       if (!response.ok) {
@@ -327,6 +359,7 @@ const handleIncomeSubmit = async (e) => {
       setExpenses(data);
     } catch (error) {
       console.error("Error fetching expenses:", error);
+      setRequestError(error.message);
     }
   };
 
@@ -341,7 +374,7 @@ const handleIncomeSubmit = async (e) => {
     const controller = new AbortController();
     const loadRecords = async (endpoint, setter) => {
       try {
-        const response = await fetch(`http://localhost:3000/api/${endpoint}`, {
+        const response = await authenticatedFetch(`/api/${endpoint}`, {
           credentials: "include",
           signal: controller.signal,
         });
@@ -350,8 +383,9 @@ const handleIncomeSubmit = async (e) => {
         if (!Array.isArray(records)) throw new Error(`Invalid ${endpoint} response`);
         if (!controller.signal.aborted) setter(records);
       } catch (error) {
-        if (error.name !== "AbortError") {
-          console.error(`Error fetching ${endpoint}:`, error);
+        if (!controller.signal.aborted && error.name !== "AbortError") {
+          setRecordsFailed(true);
+          setRequestError(error.message);
         }
       }
     };
@@ -360,15 +394,15 @@ const handleIncomeSubmit = async (e) => {
       loadRecords("income", setIncome),
       loadRecords("expenses", setExpenses),
       loadRecords("recurring-expenses", setRecurringExpenses),
-    ]);
+    ]).finally(() => { if (!controller.signal.aborted) setRecordsLoading(false); });
 
     return () => controller.abort();
-  }, [userId]);
+  }, [userId, reloadKey]);
 
   useEffect(() => {
   if (!userId || !budgetMonth) return;
   const controller = new AbortController();
-  fetch(`http://localhost:3000/api/budgets/${budgetMonth}`, {
+  authenticatedFetch(`/api/budgets/${budgetMonth}`, {
     signal: controller.signal,
     credentials: "include",
   })
@@ -380,6 +414,8 @@ const handleIncomeSubmit = async (e) => {
       return response.json();
     })
     .then((data) => {
+      if (controller.signal.aborted) return;
+      setSavedBudget(data ? { month: budgetMonth, amount: data.amount } : null);
       if (data) {
         setBudgetAmount(data.amount);
       } else {
@@ -387,12 +423,14 @@ const handleIncomeSubmit = async (e) => {
       }
     })
     .catch((error) => {
-      if (error.name !== "AbortError") {
+      if (!controller.signal.aborted && error.name !== "AbortError") {
+        setBudgetFailed(true);
         console.error("Error fetching budget:", error);
+      setRequestError(error.message);
       }
-    });
+    }).finally(() => { if (!controller.signal.aborted) setBudgetLoading(false); });
   return () => controller.abort();
-}, [budgetMonth, userId]);
+}, [budgetMonth, userId, reloadKey]);
 
 
   const handleSubmit = async (e) => {
@@ -429,9 +467,10 @@ const handleIncomeSubmit = async (e) => {
 
 
 
-    try {
+    if (!beginMutation()) return;
+  try {
       if (editingId) {
-        const response = await fetch(`http://localhost:3000/api/expenses/${editingId}`, {
+        const response = await authenticatedFetch(`/api/expenses/${editingId}`, {
           credentials: "include",
           method: "PUT",
           headers: {
@@ -451,7 +490,7 @@ const handleIncomeSubmit = async (e) => {
 
         setEditingId(null);
       } else {
-        const response = await fetch("http://localhost:3000/api/expenses", {
+        const response = await authenticatedFetch("/api/expenses", {
           credentials: "include",
           method: "POST",
           headers: {
@@ -475,7 +514,8 @@ const handleIncomeSubmit = async (e) => {
       setDate("");
     } catch (error) {
       console.error("Error adding expense:", error);
-    }
+      setRequestError(error.message);
+    } finally { endMutation(); }
   };
 
 const handleIncomeDelete = async (id) => {
@@ -487,9 +527,10 @@ const handleIncomeDelete = async (id) => {
     return;
   }
 
+  if (!beginMutation()) return;
   try {
-    const response = await fetch(
-      `http://localhost:3000/api/income/${id}`,
+    const response = await authenticatedFetch(
+      `/api/income/${id}`,
       {
         credentials: "include",
         method: "DELETE",
@@ -505,7 +546,8 @@ const handleIncomeDelete = async (id) => {
     );
   } catch (error) {
     console.error("Error deleting income:", error);
-  }
+      setRequestError(error.message);
+  } finally { endMutation(); }
 };
 
 const handleIncomeEdit = (item) => {
@@ -522,8 +564,9 @@ const handleDelete = async (id) => {
   const confirmed = window.confirm("Are you sure you want to delete this expense?");
   if (!confirmed) return;
 
+  if (!beginMutation()) return;
   try {
-    const response = await fetch(`http://localhost:3000/api/expenses/${id}`, {
+    const response = await authenticatedFetch(`/api/expenses/${id}`, {
       credentials: "include",
       method: "DELETE",
     });
@@ -535,7 +578,8 @@ const handleDelete = async (id) => {
     setExpenses((current) => current.filter((expense) => expense.id !== id));
   } catch (error) {
     console.error("Error deleting expense:", error);
-  }
+      setRequestError(error.message);
+  } finally { endMutation(); }
 };
 
 const handleEdit = (expense) => {
@@ -547,51 +591,27 @@ const handleEdit = (expense) => {
 };
 
 
-const totalSpent = expenses.reduce((total, expense) => {
+const totalSpent = useMemo(() => expenses.reduce((total, expense) => {
   return total + Number(expense.amount);
-}, 0);
+}, 0), [expenses]);
 
 const expenseCount = expenses.length;
 
 const averageExpense = expenseCount > 0 ? totalSpent / expenseCount : 0;
 
-const totalIncome = income.reduce((total, item) => {
+const totalIncome = useMemo(() => income.reduce((total, item) => {
   return total + Number(item.amount);
-}, 0);
+}, 0), [income]);
 
 const netBalance = totalIncome - totalSpent;
 
-const formatCurrency = (amount) => {
-  const value = Number(amount);
-
-  if (value < 0) {
-    return `-$${Math.abs(value).toFixed(2)}`;
-  }
-
-  return `$${value.toFixed(2)}`;
-};
-
-
-const formatDate = (dateString) => {
-  const [year, month, day] = dateString.split("T")[0].split("-");
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
-
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-};
-
-
-
-const categories = [
+const categories = useMemo(() => [
   "All",
   ...new Set(expenses.map((expense) => expense.category)),
-];
+], [expenses]);
 
 
-const filteredExpenses = expenses.filter((expense) => {
+const filteredExpenses = useMemo(() => expenses.filter((expense) => {
   if (categoryFilter === "All") return true;
 
   return expense.category === categoryFilter;
@@ -610,18 +630,18 @@ const filteredExpenses = expenses.filter((expense) => {
   }
 
   return new Date(b.date) - new Date(a.date);
-});
+}), [expenses, categoryFilter, sortOrder]);
 
 
-const monthlyExpenses = expenses.filter((expense) => {
+const monthlyExpenses = useMemo(() => expenses.filter((expense) => {
   return expense.date.split("T")[0].slice(0, 7) === budgetMonth;
-});
+}), [expenses, budgetMonth]);
 
-const monthlySpent = monthlyExpenses.reduce((total, expense) => {
+const monthlySpent = useMemo(() => monthlyExpenses.reduce((total, expense) => {
   return total + Number(expense.amount);
-}, 0);
+}, 0), [monthlyExpenses]);
 
-const budget = Number(budgetAmount) || 0;
+const budget = savedBudget?.month === budgetMonth ? Number(savedBudget.amount) : 0;
 
 const remainingBudget = budget - monthlySpent;
 
@@ -631,12 +651,14 @@ const progressPercent = Math.min(budgetPercent, 100);
 
 
 const handleBudgetSave = async () => {
-  if (!budgetMonth || String(budgetAmount).trim() === "" || !Number.isFinite(Number(budgetAmount)) || Number(budgetAmount) < 0) {
+  if (budgetFailed || budgetLoading || budgetSaving || !budgetMonth || String(budgetAmount).trim() === "" || !Number.isFinite(Number(budgetAmount)) || Number(budgetAmount) < 0) {
     return;
   }
 
+  if (!beginMutation()) return;
   try {
-    const response = await fetch(`http://localhost:3000/api/budgets/${budgetMonth}`, {
+    setBudgetSaving(true);
+    const response = await authenticatedFetch(`/api/budgets/${budgetMonth}`, {
       credentials: "include",
       method: "PUT",
       headers: {
@@ -652,14 +674,16 @@ const handleBudgetSave = async () => {
     const savedBudget = await response.json();
 
 
+    setSavedBudget({ month: budgetMonth, amount: savedBudget.amount });
     setBudgetAmount(savedBudget.amount);
   } catch (error) {
     console.error("Error saving budget:", error);
-  }
+      setRequestError(error.message);
+  } finally { endMutation(); setBudgetSaving(false); }
 };
 
 
-const spendingByCategory = expenses.reduce((totals, expense) => {
+const spendingByCategory = useMemo(() => expenses.reduce((totals, expense) => {
   const category = expense.category;
   const amount = Number(expense.amount);
 
@@ -670,15 +694,15 @@ const spendingByCategory = expenses.reduce((totals, expense) => {
   }
 
   return totals;
-}, Object.create(null));
+}, Object.create(null)), [expenses]);
 
 
-const categoryData = Object.entries(spendingByCategory)
+const categoryData = useMemo(() => Object.entries(spendingByCategory)
   .map(([category, amount]) => ({
     category,
     amount,
   }))
-  .sort((a, b) => b.amount - a.amount);
+  .sort((a, b) => b.amount - a.amount), [spendingByCategory]);
 
 
 const highestCategoryAmount =
@@ -686,12 +710,13 @@ const highestCategoryAmount =
 
 
 const handleProcessDueExpenses = async () => {
+  if (!beginMutation()) return;
   try {
     setProcessingRecurring(true);
     setRecurringMessage("");
 
-    const response = await fetch(
-      "http://localhost:3000/api/recurring-expenses/process-due",
+    const response = await authenticatedFetch(
+      "/api/recurring-expenses/process-due",
       {
         credentials: "include",
         method: "POST",
@@ -707,11 +732,10 @@ const handleProcessDueExpenses = async () => {
     setRecurringMessage(
       `${data.processedCount} recurring expense${
         data.processedCount === 1 ? "" : "s"
-      } processed.`
+      } processed.${data.moreDue ? " More overdue expenses remain. Click Process Due Expenses again." : ""}`
     );
 
-    fetchExpenses();
-    fetchRecurringExpenses();
+    await Promise.all([fetchExpenses(), fetchRecurringExpenses()]);
   } catch (error) {
     console.error(
       "Error processing recurring expenses:",
@@ -719,17 +743,17 @@ const handleProcessDueExpenses = async () => {
     );
 
     setRecurringMessage(
-      "Unable to process recurring expenses."
+      error.message || "Unable to process recurring expenses."
     );
-  } finally {
+  } finally { endMutation();
     setProcessingRecurring(false);
   }
 };
 
 const handleLogout = async () => {
   try {
-    const response = await fetch(
-      "http://localhost:3000/api/auth/logout",
+    const response = await apiFetch(
+      "/api/auth/logout",
       {
         method: "POST",
         credentials: "include",
@@ -753,7 +777,7 @@ const handleLogout = async () => {
 if (authLoading) {
   return (
     <div className="auth-container">
-      <p>Loading Expense Tracker...</p>
+      <p role="status">Loading Expense Tracker...</p>
     </div>
   );
 }
@@ -761,7 +785,7 @@ if (authLoading) {
 if (sessionError) {
   return (
     <div className="auth-container">
-      <p>{sessionError}</p>
+      <div role="alert"><p>{sessionError}</p><button className="primary-button" onClick={() => window.location.reload()}>Retry connection</button></div>
     </div>
   );
 }
@@ -772,6 +796,7 @@ if (!user) {
 
   return (
     <div className="app-container">
+      <a className="skip-link" href="#main-content">Skip to dashboard</a>
       <header className="app-header">
         <div>
           <h1>Expense Tracker</h1>
@@ -784,123 +809,21 @@ if (!user) {
           aria-label="Toggle light and dark theme">{theme === "dark" ? "🌞 Light Mode" : "🌙 Dark Mode"}
         </button>
 
-        <button className="logout-button" onClick={handleLogout}>Logout</button>
+        <button className="logout-button" disabled={busy} onClick={handleLogout}>Logout</button>
       </header>
+      <main id="main-content" tabIndex={-1}>
 
-      <section className="summary-grid">
-        <div  className="summary-card">
-          <p>Total Income</p>
-          <h2>{formatCurrency(totalIncome)}</h2> 
-        </div>
-
-        <div className="summary-card">
-          <p>Total Expenses</p>
-          <h2>{formatCurrency(totalSpent)}</h2>
-        </div>
-
-        <div className = "summary-card">
-          <p>Net Balance</p>
-          <h2 className={netBalance < 0 ? "negative-balance" : ""}>
-            {formatCurrency(netBalance)}
-            </h2>
-          </div>
-          
-        <div className="summary-card">
-          <p>Average Expense</p>
-          <h2>${averageExpense.toFixed(2)}</h2>
-        </div>
-      </section>
-
-      <section className="budget-section">
-        <div className="budget-header">
-          <h2>Monthly Budget</h2>
-
-          <input
-          type="month"
-          value={budgetMonth}
-          onChange={(e) => setBudgetMonth(e.target.value)}
-          /> 
-        </div>
-
-        <div className="budget-input">
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="Monthly budget"
-            value={budgetAmount}
-            onChange={(e) => setBudgetAmount(e.target.value)}
-          />
-
-          <button onClick={handleBudgetSave} className="primary-button">Save Budget</button>
-        </div>
-
-        {budget > 0 && (
-          <div className="budget-summary">
-            <div className="budget-stats">
-              <p>Spent: <strong>${monthlySpent.toFixed(2)}</strong></p>
-
-              <p>Remaining:{" "}<strong>${remainingBudget.toFixed(2)}</strong></p>
-
-              <p>Used: <strong>{budgetPercent.toFixed(1)}%</strong></p>
-          </div>
-
-          <div className="budget-progress">
-            <div className={`budget-progress-fill ${
-              budgetPercent >= 100
-                ? "over-budget"
-                : budgetPercent >= 80
-                ? "near-budget"
-                : ""
-            }`}
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
-
-        {budgetPercent >= 100 && (
-          <p className="budget-warning over">
-            Budget exceeded by $
-            {Math.abs(remainingBudget).toFixed(2)}
-          </p>
-        )}
-
-        {budgetPercent >= 80 &&  budgetPercent < 100 && (
-          <p className="budget-warning near">
-            You are approaching your monthly budget.
-          </p>
-        )}
+      {requestError && <div className="form-error" role="alert">{requestError} <button type="button" onClick={() => setRequestError("")}>Dismiss</button></div>}
+      <div className="reliability-status">
+        <span role="status">
+        {recordsLoading ? "Loading financial records…" : recordsFailed ? "Financial records could not be fully loaded. Displayed totals may be incomplete." : busy ? "Saving changes…" : ""}</span>
+        <button type="button" disabled={busy || recordsLoading || budgetLoading} onClick={() => { setRequestError(""); setRecordsLoading(true); setRecordsFailed(false); setBudgetFailed(false); setBudgetLoading(Boolean(budgetMonth)); setBudgetAmount(""); setSavedBudget(null); setReloadKey(key => key + 1); }}>Refresh records</button>
       </div>
-    )}
-      </section>
+      <DashboardSummary recordsLoading={recordsLoading} totalIncome={totalIncome} totalSpent={totalSpent} netBalance={netBalance} averageExpense={averageExpense} />
 
-      <section className="category-section">
-        <h2>Spending by Category</h2>
+      <BudgetSection budgetMonth={budgetMonth} busy={busy} budgetSaving={budgetSaving} setBudgetLoading={setBudgetLoading} setBudgetAmount={setBudgetAmount} setBudgetMonth={(month) => { setBudgetFailed(false); setBudgetLoading(Boolean(month)); setSavedBudget(null); setBudgetMonth(month); }} budgetLoading={budgetLoading} budgetFailed={budgetFailed} budgetAmount={budgetAmount} handleBudgetSave={handleBudgetSave} recordsLoading={recordsLoading} recordsFailed={recordsFailed} budget={budget} monthlySpent={monthlySpent} remainingBudget={remainingBudget} budgetPercent={budgetPercent} progressPercent={progressPercent} />
 
-        {categoryData.length === 0 ? (
-          <p className="category-empty">Add expenses to view category spending.</p>
-          ) : (
-            <div className="category-list">
-              {categoryData.map((item) => {
-                const width = highestCategoryAmount > 0 ? (item.amount / highestCategoryAmount) * 100 : 0;
-
-                return (
-                  <div className="category-row" key={item.category}>
-                    <div className="category-row-header">
-                      <span>{item.category}</span>
-
-                      <strong>${item.amount.toFixed(2)}</strong>
-                    </div>
-
-                    <div className="category-bar">
-                      <div className="category-bar-fill" style={{ width: `${width}%` }}
-                      />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <CategorySection categoryData={categoryData} highestCategoryAmount={highestCategoryAmount} />
 
 
       <section className="recurring-section">
@@ -910,14 +833,14 @@ if (!user) {
           <button
             className="primary-button"
             onClick={handleProcessDueExpenses}
-            disabled={processingRecurring}
+            disabled={busy || recordsLoading || recordsFailed || processingRecurring}
           >
             {processingRecurring ? "Processing..." : "Process Due Expenses"}
           </button>
         </div>
 
         {recurringMessage && (
-          <p className="recurring-message">{recurringMessage}</p>
+          <p className="recurring-message" role="status">{recurringMessage}</p>
         )}
 
         <form
@@ -927,7 +850,9 @@ if (!user) {
         <input
           type="text"
           placeholder="Description"
-          value={recurringDescription}
+          aria-label="Recurring description"
+           disabled={busy}
+            value={recurringDescription}
           onChange={(e) =>
           setRecurringDescription(e.target.value)
         }
@@ -939,7 +864,9 @@ if (!user) {
           min="0.01"
           step="0.01"
           placeholder="Amount"
-          value={recurringAmount}
+          aria-label="Recurring amount"
+           disabled={busy}
+            value={recurringAmount}
           onChange={(e) =>
           setRecurringAmount(e.target.value)
         }
@@ -949,7 +876,9 @@ if (!user) {
         <input
           type="text"
           placeholder="Category"
-          value={recurringCategory}
+          aria-label="Recurring category"
+           disabled={busy}
+            value={recurringCategory}
           onChange={(e) =>
           setRecurringCategory(e.target.value)
         }
@@ -957,7 +886,9 @@ if (!user) {
       />
 
         <select
-          value={recurringFrequency}
+          aria-label="Recurring frequency"
+           disabled={busy}
+            value={recurringFrequency}
           onChange={(e) =>
           setRecurringFrequency(e.target.value)
         }
@@ -969,7 +900,9 @@ if (!user) {
 
         <input
           type="date"
-          value={recurringDueDate}
+          aria-label="Next due date"
+           disabled={busy}
+            value={recurringDueDate}
           onChange={(e) =>
           setRecurringDueDate(e.target.value)
         }
@@ -977,7 +910,7 @@ if (!user) {
       />
 
         <button
-          type="submit"
+          type="submit" disabled={busy || recordsLoading || recordsFailed}
           className="primary-button"
       >
         Add Recurring Expense
@@ -986,7 +919,7 @@ if (!user) {
 
       <div className="recurring-list">
         {recurringExpenses.length === 0 ? (
-          <p className="recurring-empty">No recurring expenses yet.</p>
+          <p className="recurring-empty">{recordsLoading ? "Loading recurring expenses…" : recordsFailed ? "Recurring expenses unavailable." : "No recurring expenses yet."}</p>
       ) : (
       recurringExpenses.map((expense) => (
         <div
@@ -1021,7 +954,8 @@ if (!user) {
             </span>
 
             <div className="recurring-actions">
-              <button
+              <button disabled={busy || recordsLoading || recordsFailed}
+                aria-label={`${expense.active ? "Disable" : "Enable"} recurring expense: ${expense.description}`}
                 onClick={() =>
                   handleRecurringToggle(expense)
                 }
@@ -1029,8 +963,9 @@ if (!user) {
                 {expense.active ? "Disable" : "Enable"}
               </button>
 
-              <button
+              <button disabled={busy || recordsLoading || recordsFailed}
                 className="delete-button"
+                aria-label={`Delete recurring expense: ${expense.description}`}
                 onClick={() =>
                   handleRecurringDelete(expense.id)
                 }
@@ -1055,6 +990,8 @@ if (!user) {
           <input
             type="text"
             placeholder="Source"
+            aria-label="Income source"
+           disabled={busy}
             value={incomeSource}
             onChange={(e) => 
               setIncomeSource(e.target.value)
@@ -1067,6 +1004,8 @@ if (!user) {
             min="0.01"
             step="0.01"
             placeholder="Amount"
+            aria-label="Income amount"
+           disabled={busy}
             value={incomeAmount}
             onChange={(e) =>
               setIncomeAmount(e.target.value)
@@ -1077,6 +1016,8 @@ if (!user) {
           <input 
             type="text"
             placeholder="Category"
+            aria-label="Income category"
+           disabled={busy}
             value={incomeCategory}
             onChange={(e) =>
               setIncomeCategory(e.target.value)
@@ -1086,6 +1027,8 @@ if (!user) {
 
           <input 
             type="date"
+            aria-label="Income date"
+           disabled={busy}
             value={incomeDate}
             onChange={(e) =>
               setIncomeDate(e.target.value)
@@ -1094,7 +1037,7 @@ if (!user) {
           />
 
           <button
-            type="submit"
+            type="submit" disabled={busy || recordsLoading || recordsFailed}
             className="primary-button"
           >
             {editingIncomeId ? "Update Income" : "Add Income"}
@@ -1104,7 +1047,7 @@ if (!user) {
         <div className="income-list">
           {income.length === 0 ? (
             <p className="income-empty">
-              No income recorded yet.
+              {recordsLoading ? "Loading income…" : recordsFailed ? "Income unavailable." : "No income recorded yet."}
             </p>
           ) : (
             income.map((item) => (
@@ -1125,9 +1068,9 @@ if (!user) {
                 </div>
 
                 <div className="income-actions">
-                  <button onClick={() => handleIncomeEdit(item)}>Edit</button>
-                  <button className="delete-button"
-                          onClick={() => handleIncomeDelete(item.id)}>Delete</button>
+                  <button disabled={busy || recordsLoading || recordsFailed} aria-label={`Edit income: ${item.source}`} onClick={() => handleIncomeEdit(item)}>Edit</button>
+                  <button disabled={busy || recordsLoading || recordsFailed} className="delete-button"
+                          aria-label={`Delete income: ${item.source}`} onClick={() => handleIncomeDelete(item.id)}>Delete</button>
                 </div>
               </div>
             ))
@@ -1136,13 +1079,13 @@ if (!user) {
       </section>
 
 
-      <main className="dashboard">
+      <div className="dashboard">
         <section className="form-section">
 
           <h2>{editingId ? "Edit Expense" : "Add Expense"}</h2>
 
           {formError && (
-            <div className="form-error">{formError}</div>
+            <div className="form-error" role="alert">{formError}</div>
           )}
 
           <form onSubmit={handleSubmit} className="expense-form">
@@ -1151,7 +1094,8 @@ if (!user) {
                 id = "description"
                 type="text"
                 placeholder="Example: Groceries"
-                value={description}
+                disabled={busy}
+            value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
               />
@@ -1163,7 +1107,8 @@ if (!user) {
                 type="number"
                 step="0.01"
                 placeholder="0.00"
-                value={amount}
+                disabled={busy}
+            value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 required
               />
@@ -1173,7 +1118,8 @@ if (!user) {
                 id = "category"
                 type="text"
                 placeholder="Example: Food"
-                value={category}
+                disabled={busy}
+            value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 required
               />
@@ -1182,12 +1128,13 @@ if (!user) {
               <input
                 id = "date"
                 type="date"
-                value={date}
+                disabled={busy}
+            value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
               />
 
-            <button type="submit" className="primary-button">
+            <button type="submit" disabled={busy || recordsLoading || recordsFailed} className="primary-button">
               {editingId ? "Update Expense" : "Add Expense"}
             </button>
           </form>
@@ -1227,8 +1174,8 @@ if (!user) {
             {filteredExpenses.length === 0 ? (
 
               <div className="empty-state">
-              <h3>No expenses yet.</h3>
-              <p>Add your first expense using the form.</p>
+              <h3>{recordsLoading ? "Loading expenses…" : recordsFailed ? "Expenses unavailable" : expenses.length ? "No matching expenses" : "No expenses yet."}</h3>
+              <p>{recordsLoading || recordsFailed ? "" : expenses.length ? "Try another category filter." : "Add your first expense using the form."}</p>
             </div>
             ) : (
               filteredExpenses.map((expense) => (
@@ -1244,8 +1191,8 @@ if (!user) {
                     <span className = "expense-date">{formatDate(expense.date)}</span>
 
                     <div className="expense-actions">
-                      <button onClick={() => handleEdit(expense)}>Edit</button>
-                    <button className="delete-button" onClick={() => handleDelete(expense.id)}>Delete</button>
+                      <button disabled={busy || recordsLoading || recordsFailed} aria-label={`Edit expense: ${expense.description}`} onClick={() => handleEdit(expense)}>Edit</button>
+                    <button disabled={busy || recordsLoading || recordsFailed} className="delete-button" aria-label={`Delete expense: ${expense.description}`} onClick={() => handleDelete(expense.id)}>Delete</button>
                     </div>
                   </div>
                 </div>
@@ -1253,6 +1200,7 @@ if (!user) {
             )}    
           </div>
         </section>
+      </div>
       </main>
     </div>
   );

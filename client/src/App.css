@@ -206,7 +206,7 @@
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 30px;
 }
@@ -285,7 +285,7 @@
   color: var(--warning);
 }
 
-.budget-warning-over {
+.budget-warning.over {
   color: var(--danger);
 }
 
@@ -356,7 +356,7 @@
   gap: 4px;
 }
 
-.reucurring-empty {
+.recurring-empty {
   color: var(--text-secondary);
 }
 
@@ -596,7 +596,7 @@
 }
 
 .empty-state h3 {
-  margin-top: 0 0 8px;
+  margin: 0 0 8px;
   color: var(--text-primary);
 }
 
@@ -838,7 +838,7 @@
     grid-template-columns: 1fr;
   }
 
-  .reucrring-form {
+  .recurring-form {
     grid-template-columns: 1fr;
   }
 
@@ -924,3 +924,29 @@
     flex-direction: column;
   }
 }
+
+/* Phase 7.3 reliability feedback */
+.reliability-status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; color: var(--text-secondary); }
+.reliability-status button, .form-error button { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-primary); cursor: pointer; }
+button:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+[data-theme="light"] .form-error { color: #991b1b; }
+
+/* Phase 7.6: preserve layout and improve keyboard/mobile usability */
+.skip-link { position: absolute; top: 8px; left: 8px; padding: 12px; background: var(--surface); color: var(--text-primary); z-index: 10; transform: translateY(-150%); }
+.skip-link:focus { transform: none; }
+.app-header { flex-wrap: wrap; }
+.app-container :where(section, form, input, select), .dashboard > *, .summary-card { min-width: 0; }
+.app-container :where(input, select) { max-width: 100%; }
+.app-container :where(h1,h2,h3,p,span,strong) { overflow-wrap: anywhere; }
+.expense-actions, .income-actions, .recurring-actions, .budget-input { flex-wrap: wrap; }
+.expense-date, .income-details span, .recurring-details span { white-space: normal; }
+.summary-card h2.negative-balance { color: var(--danger); }
+.primary-button, .primary-button:hover { background-color: #166534; color: #fff; }
+[data-theme="light"] .primary-button, [data-theme="light"] .primary-button:hover { background-color: #166534; color: #fff; }
+[data-theme="light"] .category-badge { color: #115e59; }
+[data-theme="light"] .income-actions button:not(.delete-button), [data-theme="light"] .expense-actions button:not(.delete-button), [data-theme="light"] .recurring-actions button:not(.delete-button) { color: #0f172a; }
+[data-theme="light"] .income-actions button:not(.delete-button):hover, [data-theme="light"] .expense-actions button:not(.delete-button):hover, [data-theme="light"] .recurring-actions button:not(.delete-button):hover { background: #c2e0ff; color: #0f172a; }
+button { min-height: 44px; }
+button:disabled { cursor: not-allowed; }
+@media (min-width: 701px) and (max-width: 900px) { .summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .dashboard { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 480px) { .auth-container { padding: 16px; } .auth-card { padding: 20px; } .expense-controls { flex-direction: column; align-items: stretch; } .budget-header, .budget-input { display: flex; flex-wrap: wrap; gap: 12px; } .app-header h1 { font-size: 2rem; } }

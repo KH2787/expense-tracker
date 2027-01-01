@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { apiFetch } from "./services/api";
+import { useRef, useState } from "react";
 
 function AuthForm({ onLogin }) {
   const [isRegistering, setIsRegistering] = useState(false);
@@ -10,9 +11,12 @@ function AuthForm({ onLogin }) {
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
 
     setAuthError("");
     setAuthMessage("");
@@ -27,8 +31,8 @@ function AuthForm({ onLogin }) {
         ? { username, email, password }
         : { username, password };
 
-      const response = await fetch(
-        `http://localhost:3000/api/auth/${endpoint}`,
+      const response = await apiFetch(
+        `/api/auth/${endpoint}`,
         {
           method: "POST",
           credentials: "include",
@@ -39,12 +43,13 @@ function AuthForm({ onLogin }) {
         }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(data.error || "Authentication failed");
+        throw new Error(data?.error || "Authentication failed");
       }
 
+      if (!data || (!isRegistering && !data.user?.id)) throw new Error("Invalid authentication response. Please try again.");
       if (isRegistering) {
         setIsRegistering(false);
         setPassword("");
@@ -55,14 +60,15 @@ function AuthForm({ onLogin }) {
       }
 
     } catch (error) {
-      setAuthError(error.message);
+      setAuthError(error instanceof TypeError ? "Unable to reach the server. Check your connection and try again." : error.message);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-container">
+    <main className="auth-container">
       <div className="auth-card">
         <h1>Expense Tracker</h1>
 
@@ -73,15 +79,15 @@ function AuthForm({ onLogin }) {
         </p>
 
         {authError && (
-          <p className="auth-error">{authError}</p>
+          <p className="auth-error" role="alert">{authError}</p>
         )}
 
         {authMessage && (
-          <p className="auth-message">{authMessage}</p>
+          <p className="auth-message" role="status">{authMessage}</p>
         )}
 
         <form
-          className="auth-form"
+          className="auth-form" aria-busy={loading}
           onSubmit={handleAuthSubmit}
         >
           <label htmlFor="username">Username</label>
@@ -89,6 +95,7 @@ function AuthForm({ onLogin }) {
           <input
             id="username"
             type="text"
+            disabled={loading}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
@@ -103,7 +110,8 @@ function AuthForm({ onLogin }) {
               <input
                 id="email"
                 type="email"
-                value={email}
+                disabled={loading}
+            value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 maxLength={255}
@@ -117,6 +125,7 @@ function AuthForm({ onLogin }) {
           <input
             id="password"
             type="password"
+            disabled={loading}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={
@@ -161,7 +170,7 @@ function AuthForm({ onLogin }) {
           </button>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 

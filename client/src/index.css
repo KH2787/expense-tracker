@@ -52,3 +52,9 @@ button,
 input {
   font: inherit;
 }
+/* Phase 7.6 accessibility */
+:root { color-scheme: dark; --focus-ring: #93c5fd; --danger: #f87171; }
+[data-theme="light"] { color-scheme: light; --focus-ring: #1d4ed8; --primary: #166534; --text-secondary: #475569; --warning: #92400e; --danger: #b91c1c; }
+button, input, select { font: inherit; }
+:where(button, input, select, a):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
